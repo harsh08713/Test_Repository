@@ -26,7 +26,7 @@ final class SeedCompanyDefaults
     /**
      * How many rows were added, per kind.
      *
-     * @return array{states: int, units: int, account_groups: int, payment_methods: int, lead_sources: int, followup_outcomes: int, lost_reasons: int}
+     * @return array{states: int, units: int, account_groups: int, payment_methods: int, lead_sources: int, followup_outcomes: int, lost_reasons: int, ticket_categories: int, carriers: int}
      */
     public function run(Company $company): array
     {
@@ -38,6 +38,8 @@ final class SeedCompanyDefaults
                 'payment_methods' => $this->paymentMethods($company),
                 // the CRM's own reference data: lead sources, follow-up outcomes, lost reasons
                 ...$this->crm->run($company),
+                'ticket_categories' => $this->ticketCategories($company),
+                'carriers' => $this->carriers($company),
             ]);
 
             if (array_sum($added) > 0) {
@@ -76,6 +78,27 @@ final class SeedCompanyDefaults
         }
 
         return $this->insertMissing('payment_methods', $company, 'code', $rows);
+    }
+
+    /** What support tickets are usually about, and the priority each starts at (a company changes or adds to them on Ticket categories). */
+    private function ticketCategories(Company $company): int
+    {
+        $rows = [];
+        foreach ([['COMPLAINT', 'Product complaint', 'high'], ['INSTALL', 'Installation or commissioning', 'normal'], ['SERVICE', 'Service request', 'normal'],
+            ['WARRANTY', 'Warranty claim', 'high'], ['DELIVERY', 'Delivery or shortage', 'high'], ['BILLING', 'Billing query', 'normal'], ['QUERY', 'General query', 'low']] as [$code, $name, $priority]) {
+            $rows[$code] = ['name' => $name, 'default_priority' => $priority];
+        }
+
+        return $this->insertMissing('ticket_categories', $company, 'code', $rows);
+    }
+
+    /** The two ways goods go that every company has (couriers, transporters and platforms are added by the company, with their own tracking links). */
+    private function carriers(Company $company): int
+    {
+        return $this->insertMissing('carriers', $company, 'code', [
+            'OWN' => ['name' => 'Our own vehicle', 'kind' => 'own_fleet'],
+            'PICKUP' => ['name' => 'Customer collects', 'kind' => 'customer_pickup'],
+        ]);
     }
 
     /**

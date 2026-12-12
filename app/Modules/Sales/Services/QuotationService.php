@@ -15,6 +15,7 @@ use App\Modules\CRM\Services\FollowupService;
 use App\Modules\CRM\Services\LeadAccess;
 use App\Modules\CRM\Services\LeadService;
 use App\Modules\Masters\Services\RateService;
+use App\Modules\Portal\Models\PortalUser;
 use App\Modules\Sales\Enums\QuotationState;
 use App\Modules\Sales\Models\Quotation;
 use App\Modules\Sales\Models\QuotationDispatch;
@@ -415,7 +416,28 @@ final class QuotationService
         return $this->respond($quotation, QuotationState::Declined, $reason, $actor);
     }
 
-    private function respond(Quotation $quotation, QuotationState $to, ?string $note, User $actor): Quotation
+    /**
+     * The customer's own answer, given through the customer portal (`PortalAccess` found the quotation among the customer's and checked that the company
+     * lets customers answer). The same checks as a salesperson recording an answer — sent, the latest revision, still valid when accepting — and the history
+     * names the customer's person (`portal_user_id`), not a member of staff. A decline needs a reason, as it does on the staff screen.
+     *
+     * @throws FieldRuleException
+     * @throws ValidationException
+     */
+    public function answerForCustomer(Quotation $quotation, bool $accept, ?string $note, PortalUser $customer): Quotation
+    {
+        if ((int) $quotation->company_id !== (int) $customer->company_id || (int) $quotation->customer_ledger_id !== (int) $customer->customer_ledger_id) {
+            throw new FieldRuleException('This quotation is not addressed to your company.');
+        }
+
+        if (! $accept && $this->text($note) === null) {
+            throw ValidationException::withMessages(['reason' => 'Please tell us why, so that we can do better next time.']);
+        }
+
+        return $this->respond($quotation, $accept ? QuotationState::Accepted : QuotationState::Declined, $note, null, $customer);
+    }
+
+    private function respond(Quotation $quotation, QuotationState $to, ?string $note, ?User $actor, ?PortalUser $customer = null): Quotation
     {
         $note = $this->text($note);
 
@@ -423,9 +445,12 @@ final class QuotationService
             throw ValidationException::withMessages(['reason' => 'Keep it to 500 characters.']);
         }
 
-        return DB::transaction(function () use ($quotation, $to, $note, $actor) {
+        return DB::transaction(function () use ($quotation, $to, $note, $actor, $customer) {
             $fresh = Quotation::query()->lockForUpdate()->findOrFail($quotation->getKey());
-            $this->assertBranch($fresh, $actor);
+
+            if ($actor !== null) {
+                $this->assertBranch($fresh, $actor);
+            }
 
             if ($fresh->state !== QuotationState::Sent) {
                 throw new FieldRuleException('Only a quotation that has been sent can be answered; this one is '.strtolower($fresh->state->label()).'.');
@@ -443,9 +468,9 @@ final class QuotationService
                 ? ['accepted_at' => now(), 'accepted_note' => $note]
                 : ['declined_at' => now(), 'declined_reason' => $note];
 
-            $fresh->forceFill(['state' => $to->value, 'updated_by' => $actor->getKey(), ...$columns])->save();
-            $this->recordState($fresh, QuotationState::Sent, $to, $actor, $note);
-            $this->syncSourceStage($fresh, $actor, "Quotation {$fresh->displayNumber()} ".strtolower($to->label()));
+            $fresh->forceFill(['state' => $to->value, 'updated_by' => $actor?->getKey(), ...$columns])->save();
+            $this->recordState($fresh, QuotationState::Sent, $to, $actor, $note, $customer);
+            $this->syncSourceStage($fresh, $actor, "Quotation {$fresh->displayNumber()} ".strtolower($to->label()).($customer !== null ? ' by the customer through the portal' : ''));
 
             return $fresh->refresh();
         });
@@ -688,12 +713,12 @@ final class QuotationService
         }
     }
 
-    private function recordState(Quotation $quotation, ?QuotationState $from, QuotationState $to, ?User $actor, ?string $comment): void
+    private function recordState(Quotation $quotation, ?QuotationState $from, QuotationState $to, ?User $actor, ?string $comment, ?PortalUser $customer = null): void
     {
         $entry = new QuotationStateEntry;
         $entry->forceFill([
             'company_id' => (int) $quotation->company_id, 'quotation_id' => $quotation->getKey(), 'from_state' => $from?->value, 'to_state' => $to->value,
-            'comment' => $comment === null ? null : mb_substr($comment, 0, 1000), 'actor_id' => $actor?->getKey(), 'created_at' => now(),
+            'comment' => $comment === null ? null : mb_substr($comment, 0, 1000), 'actor_id' => $actor?->getKey(), 'portal_user_id' => $customer?->getKey(), 'created_at' => now(),
         ])->save();
     }
 

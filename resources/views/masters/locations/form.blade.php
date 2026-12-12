@@ -52,6 +52,12 @@
                     @error('state_gst_code') <p class="error">{{ $message }}</p> @enderror
                 </div>
                 <div>
+                    <label for="gstin" class="label">GSTIN of this branch</label>
+                    <input id="gstin" type="text" wire:model="gstin" class="input font-mono uppercase" maxlength="15" autocomplete="off">
+                    <p class="help">Needed when the branch is in another state than the company’s GSTIN: GST is registered per state. Leave empty to use the company’s GSTIN.</p>
+                    @error('gstin') <p class="error">{{ $message }}</p> @enderror
+                </div>
+                <div>
                     <label for="status" class="label">Status</label>
                     <select id="status" wire:model="status" class="input">
                         <option value="active">Active</option>

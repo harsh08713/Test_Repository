@@ -40,7 +40,7 @@ export class Browser {
         const browser = new Browser();
         const port = 9300 + Math.floor(Math.random() * 500);
 
-        browser.#profile = mkdtempSync(join(tmpdir(), 'formezy-browser-'));
+        browser.#profile = mkdtempSync(join(tmpdir(), 'zenvanta-browser-'));
         browser.#process = spawn(binary, [
             '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${browser.#profile}`, '--disable-gpu',
             '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars', 'about:blank',
@@ -97,6 +97,15 @@ export class Browser {
         return page;
     }
 
+    /**
+     * Throw a page's context away (its tab, its service workers, its cookies). `php artisan serve` answers one request at a time, so a tab
+     * left open — a poll, a service worker, a page still loading — queues its requests ahead of the next check's and can time it out.
+     */
+    async dispose(sessionId, browserContextId) {
+        this.#listeners.delete(sessionId);
+        await this.send('Target.disposeBrowserContext', { browserContextId }).catch(() => {});
+    }
+
     async close() {
         await this.send('Browser.close').catch(() => {});
         this.#process.kill();
@@ -114,6 +123,11 @@ export class Page {
 
     #send(method, params = {}) {
         return this.#browser.send(method, params, this.#session);
+    }
+
+    /** Close the page and everything its context still runs (see Browser.dispose). */
+    async close() {
+        await this.#browser.dispose(this.#session, this.#context);
     }
 
     async start() {
@@ -207,6 +221,9 @@ export class Page {
 
     async goto(path, settle = 500) {
         const loaded = this.#once('Page.loadEventFired');
+        // A server that takes longer than the wait to start answering makes the wait run out while Page.navigate itself is still pending: that
+        // rejection must not be "unhandled" (Node would end the whole run) — it is handled below, where it fails only this check.
+        loaded.catch(() => {});
         await this.#send('Page.navigate', { url: path.startsWith('http') ? path : this.#origin + path });
         await loaded;
         await sleep(settle);
@@ -297,9 +314,19 @@ export class Page {
         return true;
     }
 
-    /** Sign in through the real sign-in form. */
+    /**
+     * Sign in through the real sign-in form. A tab that is already signed in is first signed out through the app's own Sign out form: `/login`
+     * sends a signed-in person on to the dashboard, so without it a second signIn() in a check silently stayed the first person (the A1 voucher
+     * check "approved" as its own maker and never saw an Approve button).
+     */
     async signIn(email, password = 'password') {
         await this.goto('/login');
+        if (await this.evaluate(`location.pathname !== '/login' && !!document.querySelector('form[action$="/logout"]:not([action*="/portal/"])')`)) {
+            const out = this.#once('Page.loadEventFired', 20000).catch(() => null);
+            await this.evaluate(`document.querySelector('form[action$="/logout"]:not([action*="/portal/"])').submit()`);
+            await out;
+            await this.goto('/login');
+        }
         await this.fill('#email', email, 100);
         await this.fill('#password', password, 100);
 

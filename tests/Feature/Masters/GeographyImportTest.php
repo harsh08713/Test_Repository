@@ -283,7 +283,7 @@ it('treats a repeated identical row as already covered, and a contradicting one 
 });
 
 it('catches a contradiction against a block that does not exist yet, and across chunk boundaries', function () {
-    config(['formezy.imports.chunk_rows' => 2]);
+    config(['zenvanta.imports.chunk_rows' => 2]);
 
     geoUpload($this->admin, [
         ['Gujarat', 'Surat', 'Choryasi', '395003', 'Surat City'],   // 2
@@ -456,7 +456,7 @@ it('records the import as one audit entry instead of one per row', function () {
 });
 
 it('imports in chunks and still gets every row, in the right order', function () {
-    config(['formezy.imports.chunk_rows' => 3]);
+    config(['zenvanta.imports.chunk_rows' => 3]);
     $rows = collect(range(1, 10))->map(fn ($i) => ['Gujarat', 'Rajkot', 'Block '.$i, (string) (360000 + $i), ''])->all();
 
     geoUpload($this->admin, $rows)->call('confirmImport');
@@ -587,14 +587,14 @@ it('only accepts spreadsheet extensions and sensible sizes', function () {
 });
 
 it('refuses a workbook that would be enormous once unpacked', function () {
-    config(['formezy.imports.max_unpacked_mb' => 0]);
+    config(['zenvanta.imports.max_unpacked_mb' => 0]);
 
     Livewire::actingAs($this->admin)->test(GeographyImport::class)
         ->set('file', spreadsheetUpload(GEO_HEADINGS, geoRows()))->call('uploadAndCheck')->assertHasErrors(['file'])->assertSee('too large once unpacked');
 });
 
 it('stops at the row limit instead of chewing through an endless file', function () {
-    config(['formezy.imports.max_rows' => 3]);
+    config(['zenvanta.imports.max_rows' => 3]);
 
     geoUpload($this->admin, geoRows());
 

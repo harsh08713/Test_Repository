@@ -92,8 +92,8 @@ class Idempotency
      */
     private function claim(int $userId, ?int $companyId, string $key, string $fingerprint, Request $request): ?Response
     {
-        $ttl = (int) config('formezy.api.idempotency_ttl_hours', 48);
-        $stale = (int) config('formezy.api.idempotency_stale_seconds', 60);
+        $ttl = (int) config('zenvanta.api.idempotency_ttl_hours', 48);
+        $stale = (int) config('zenvanta.api.idempotency_stale_seconds', 60);
 
         for ($attempt = 0; $attempt < 4; $attempt++) {
             try {

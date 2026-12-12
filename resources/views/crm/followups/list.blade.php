@@ -25,9 +25,11 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="f-search" class="sr-only">Search</label>
-                <input id="f-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Lead name, number or mobile…" class="input max-w-xs">
+            <x-filters :values="[$person, $team, $type]" id="followup-filters">
+                <x-slot:primary>
+                    <label for="f-search" class="sr-only">Search</label>
+                    <input id="f-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Lead name, number or mobile…" class="input max-w-xs">
+                </x-slot:primary>
 
                 <label for="f-person" class="sr-only">Person</label>
                 <select id="f-person" wire:model.live="person" class="input w-52">
@@ -48,7 +50,7 @@
                     <option value="">Any type</option>
                     @foreach ($types as $t)<option value="{{ $t->value }}">{{ $t->label() }}</option>@endforeach
                 </select>
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

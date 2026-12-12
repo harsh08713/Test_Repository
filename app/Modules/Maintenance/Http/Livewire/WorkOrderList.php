@@ -53,6 +53,7 @@ class WorkOrderList extends Component
             'orders' => MaintenanceOrder::query()->with(['asset:id,code,name', 'assignee:id,name'])
                 ->when($term !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w->where('order_number', 'like', $like)->orWhere('title', 'like', $like)->orWhereHas('asset', fn (Builder $a) => $a->where('name', 'like', $like)->orWhere('code', 'like', $like))))
                 ->when($this->state === 'open_work', fn (Builder $q) => $q->whereIn('state', ['open', 'in_progress']))
+                ->when($this->state === 'late', fn (Builder $q) => $q->late(now()))
                 ->when(array_key_exists($this->state, MaintenanceOrder::STATES), fn (Builder $q) => $q->where('state', $this->state))
                 ->when(array_key_exists($this->type, MaintenanceOrder::TYPES), fn (Builder $q) => $q->where('type', $this->type))
                 ->when($this->mine, fn (Builder $q) => $q->where('assigned_to', Auth::id()))

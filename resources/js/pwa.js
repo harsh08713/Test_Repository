@@ -1,5 +1,5 @@
 /*
- * The installable-app side of FormEzy: registers the service worker (public/sw.js) and keeps four facts the screens show —
+ * The installable-app side of ZenVanta: registers the service worker (public/sw.js) and keeps four facts the screens show —
  * whether the device is online, whether the app can be installed, whether it already is, and whether a new version is waiting.
  *
  * Alpine components read them through `pwaShell()`:
@@ -95,6 +95,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 
 window.pwaShell = () => ({
     ...facts,
+    canGoBack: window.history.length > 1,     // an installed app's own Back button (layouts/app) is shown only when there is somewhere to go back to
 
     sync(detail) {
         Object.assign(this, detail);

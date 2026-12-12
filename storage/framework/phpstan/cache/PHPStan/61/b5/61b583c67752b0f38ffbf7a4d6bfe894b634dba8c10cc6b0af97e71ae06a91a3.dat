@@ -1,0 +1,48 @@
+O:23:"PHPStan\Cache\CacheItem":2:{s:11:"variableKey";s:83:"v2-01474b165754f22b9d12d6ff0b62c713167084b4427bb5be5477777a99452689-8.3.35-6.73.0.6";s:4:"data";a:22:{s:13:"locatedSource";a:2:{s:5:"class";s:60:"PHPStan\BetterReflection\SourceLocator\Located\LocatedSource";s:4:"data";a:2:{s:4:"name";s:37:"Illuminate\Support\Facades\Exceptions";s:8:"filename";s:113:"C:/xampp/htdocs/industrial_crm/vendor/composer/../laravel/framework/src/Illuminate/Support/Facades/Exceptions.php";}}s:9:"namespace";s:26:"Illuminate\Support\Facades";s:4:"name";s:37:"Illuminate\Support\Facades\Exceptions";s:9:"shortName";s:10:"Exceptions";s:11:"isInterface";b:0;s:7:"isTrait";b:0;s:6:"isEnum";b:0;s:12:"isBackedEnum";b:0;s:9:"modifiers";i:0;s:10:"docComment";s:2956:"/**
+ * @method static void register()
+ * @method static \Illuminate\Foundation\Exceptions\ReportableHandler reportable(callable $reportUsing)
+ * @method static \Illuminate\Foundation\Exceptions\Handler renderable(callable $renderUsing)
+ * @method static \Illuminate\Foundation\Exceptions\Handler map(\Closure|string $from, \Closure|string|null $to = null)
+ * @method static \Illuminate\Foundation\Exceptions\Handler dontReport(array|string $exceptions)
+ * @method static \Illuminate\Foundation\Exceptions\Handler dontReportWhen(callable $dontReportWhen)
+ * @method static \Illuminate\Foundation\Exceptions\Handler ignore(array|string $exceptions)
+ * @method static \Illuminate\Foundation\Exceptions\Handler dontRetry(array|string $exceptions)
+ * @method static \Illuminate\Foundation\Exceptions\Handler dontRetryWhen(callable $dontRetryWhen)
+ * @method static bool shouldStopRetries(\Throwable $e)
+ * @method static \Illuminate\Foundation\Exceptions\Handler dontFlash(array|string $attributes)
+ * @method static \Illuminate\Foundation\Exceptions\Handler level(string $type, string $level)
+ * @method static void report(\Throwable $e)
+ * @method static bool isReporting(\Throwable $e)
+ * @method static bool shouldReport(\Throwable $e)
+ * @method static \Illuminate\Foundation\Exceptions\Handler throttleUsing(callable $throttleUsing)
+ * @method static \Illuminate\Foundation\Exceptions\Handler stopIgnoring(array|string $exceptions)
+ * @method static array contextForException(\Throwable $e)
+ * @method static array buildContextForException(\Throwable $e)
+ * @method static \Illuminate\Foundation\Exceptions\Handler buildContextUsing(\Closure $contextCallback)
+ * @method static \Symfony\Component\HttpFoundation\Response render(\Illuminate\Http\Request $request, \Throwable $e)
+ * @method static \Illuminate\Foundation\Exceptions\Handler respondUsing(callable $callback)
+ * @method static \Illuminate\Foundation\Exceptions\Handler shouldRenderJsonWhen(callable $callback)
+ * @method static \Illuminate\Foundation\Exceptions\Handler dontReportDuplicates()
+ * @method static \Illuminate\Contracts\Debug\ExceptionHandler handler()
+ * @method static void assertReported(\Closure|string $exception)
+ * @method static void assertReportedCount(int $count)
+ * @method static void assertNotReported(\Closure|string $exception)
+ * @method static void assertNothingReported()
+ * @method static void renderForConsole(\Symfony\Component\Console\Output\OutputInterface $output, \Throwable $e)
+ * @method static \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake throwOnReport()
+ * @method static \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake throwFirstReported()
+ * @method static array reported()
+ * @method static \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake setHandler(\Illuminate\Contracts\Debug\ExceptionHandler $handler)
+ *
+ * @see \Illuminate\Foundation\Exceptions\Handler
+ * @see \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake
+ */";s:10:"attributes";a:0:{}s:9:"startLine";i:48;s:7:"endLine";i:76;s:11:"startColumn";i:1;s:9:"endColumn";i:1;s:15:"parentClassName";s:33:"Illuminate\Support\Facades\Facade";s:20:"implementsClassNames";a:0:{}s:15:"traitClassNames";a:0:{}s:18:"immediateConstants";a:0:{}s:19:"immediateProperties";a:0:{}s:16:"immediateMethods";a:2:{s:4:"fake";a:20:{s:4:"name";s:4:"fake";s:10:"parameters";a:1:{s:10:"exceptions";a:13:{s:4:"name";s:10:"exceptions";s:7:"default";a:2:{s:4:"code";s:2:"[]";s:10:"attributes";a:6:{s:9:"startLine";i:56;s:7:"endLine";i:56;s:13:"startTokenPos";i:52;s:12:"startFilePos";i:3463;s:11:"endTokenPos";i:53;s:10:"endFilePos";i:3464;}}s:4:"type";a:2:{s:5:"class";s:55:"PHPStan\BetterReflection\Reflection\ReflectionUnionType";s:4:"data";a:1:{s:5:"types";a:2:{i:0;a:2:{s:5:"class";s:55:"PHPStan\BetterReflection\Reflection\ReflectionNamedType";s:4:"data";a:2:{s:4:"name";s:5:"array";s:12:"isIdentifier";b:1;}}i:1;a:2:{s:5:"class";s:55:"PHPStan\BetterReflection\Reflection\ReflectionNamedType";s:4:"data";a:2:{s:4:"name";s:6:"string";s:12:"isIdentifier";b:1;}}}}}s:10:"isVariadic";b:0;s:5:"byRef";b:0;s:10:"isPromoted";b:0;s:10:"attributes";a:0:{}s:9:"startLine";i:56;s:7:"endLine";i:56;s:11:"startColumn";i:33;s:9:"endColumn";i:61;s:14:"parameterIndex";i:0;s:10:"isOptional";b:1;}}s:16:"returnsReference";b:0;s:10:"returnType";N;s:10:"attributes";a:0:{}s:10:"docComment";s:205:"/**
+ * Replace the bound instance with a fake.
+ *
+ * @param  array<int, class-string<\Throwable>>|class-string<\Throwable>  $exceptions
+ * @return \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake
+ */";s:9:"startLine";i:56;s:7:"endLine";i:65;s:11:"startColumn";i:5;s:9:"endColumn";i:5;s:10:"couldThrow";b:0;s:9:"isClosure";b:0;s:11:"isGenerator";b:0;s:10:"isVariadic";b:0;s:9:"modifiers";i:17;s:9:"namespace";s:26:"Illuminate\Support\Facades";s:18:"declaringClassName";s:37:"Illuminate\Support\Facades\Exceptions";s:21:"implementingClassName";s:37:"Illuminate\Support\Facades\Exceptions";s:16:"currentClassName";s:37:"Illuminate\Support\Facades\Exceptions";s:9:"aliasName";N;}s:17:"getFacadeAccessor";a:20:{s:4:"name";s:17:"getFacadeAccessor";s:10:"parameters";a:0:{}s:16:"returnsReference";b:0;s:10:"returnType";N;s:10:"attributes";a:0:{}s:10:"docComment";s:73:"/**
+ * Get the registered name of the component.
+ *
+ * @return string
+ */";s:9:"startLine";i:72;s:7:"endLine";i:75;s:11:"startColumn";i:5;s:9:"endColumn";i:5;s:10:"couldThrow";b:0;s:9:"isClosure";b:0;s:11:"isGenerator";b:0;s:10:"isVariadic";b:0;s:9:"modifiers";i:18;s:9:"namespace";s:26:"Illuminate\Support\Facades";s:18:"declaringClassName";s:37:"Illuminate\Support\Facades\Exceptions";s:21:"implementingClassName";s:37:"Illuminate\Support\Facades\Exceptions";s:16:"currentClassName";s:37:"Illuminate\Support\Facades\Exceptions";s:9:"aliasName";N;}}s:10:"traitsData";a:4:{s:7:"aliases";a:0:{}s:9:"modifiers";a:0:{}s:11:"precedences";a:0:{}s:6:"hashes";a:0:{}}}}

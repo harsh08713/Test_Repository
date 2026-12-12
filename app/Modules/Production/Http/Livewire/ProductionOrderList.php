@@ -46,6 +46,7 @@ class ProductionOrderList extends Component
         $orders = ProductionOrder::query()->with('location:id,name')
             ->when($term !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w->where('order_number', 'like', $like)->orWhere('item_name', 'like', $like)))
             ->when(array_key_exists($this->state, ProductionOrder::STATES), fn (Builder $q) => $q->where('state', $this->state))
+            ->when($this->state === 'late', fn (Builder $q) => $q->late(now()))
             ->orderByDesc('id')->paginate(self::PER_PAGE);
 
         $made = DB::table('production_outputs')->whereIn('production_order_id', $orders->pluck('id'))->groupBy('production_order_id')

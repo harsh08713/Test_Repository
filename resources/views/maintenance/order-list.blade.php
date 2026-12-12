@@ -11,12 +11,16 @@
 
     <div class="card">
         <div class="card-header flex flex-wrap items-center gap-3">
-            <label for="wo-q" class="sr-only">Search</label><input id="wo-q" type="search" wire:model.live.debounce.400ms="search" placeholder="Number, job or asset" class="input w-64" maxlength="80">
+            <x-filters :values="[$state, $type, $mine]" id="work-order-filters">
+            <x-slot:primary>
+                <label for="wo-q" class="sr-only">Search</label><input id="wo-q" type="search" wire:model.live.debounce.400ms="search" placeholder="Number, job or asset" class="input w-64" maxlength="80">
+            </x-slot:primary>
             <label for="wo-st" class="sr-only">State</label>
-            <select id="wo-st" wire:model.live="state" class="input w-44"><option value="">Every state</option><option value="open_work">Not finished</option>@foreach ($states as $k => $n)<option value="{{ $k }}">{{ $n }}</option>@endforeach</select>
+            <select id="wo-st" wire:model.live="state" class="input w-44"><option value="">Every state</option><option value="open_work">Not finished</option><option value="late">Past due</option>@foreach ($states as $k => $n)<option value="{{ $k }}">{{ $n }}</option>@endforeach</select>
             <label for="wo-ty" class="sr-only">Type</label>
             <select id="wo-ty" wire:model.live="type" class="input w-44"><option value="">Every type</option>@foreach ($types as $k => $n)<option value="{{ $k }}">{{ $n }}</option>@endforeach</select>
-            <label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" wire:model.live="mine" class="checkbox"> Assigned to me</label>
+            <label class="col-span-2 flex min-h-10 items-center gap-2 text-sm text-slate-700 sm:min-h-0"><input type="checkbox" wire:model.live="mine" class="checkbox"> Assigned to me</label>
+            </x-filters>
         </div>
         <div class="table-wrap">
             <table class="data-table">

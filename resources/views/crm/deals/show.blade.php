@@ -241,6 +241,7 @@
         </ul>
     </section>
 
+    <livewire:documents.panel type="deal" :id="$deal->id" :key="'docs-'.$deal->id" />
     <livewire:shared.comments type="deal" :id="$deal->id" :key="'cm-'.$deal->id" />
 
     @if ($history->isNotEmpty())
@@ -256,7 +257,7 @@
                             <span class="font-medium text-slate-900">{{ str_replace('_', ' ', ucfirst((string) ($entry->event ?? $entry->description))) }}</span>
                             @if ($changed !== '')<span class="text-slate-500"> — {{ $changed }}</span>@endif
                         </span>
-                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('formezy.display.datetime')) }}</span>
+                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('zenvanta.display.datetime')) }}</span>
                     </li>
                 @endforeach
             </ul>

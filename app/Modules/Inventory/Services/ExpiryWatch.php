@@ -29,6 +29,17 @@ final class ExpiryWatch
 
     public function __construct(private readonly SettingsService $settings, private readonly TenantContext $tenant) {}
 
+    /**
+     * How far ahead a screen looks for batches about to expire: the warning setting, or 30 days when the warning is off (the page still needs a window).
+     * The batch list and the dashboards use this, so their "expiring" agree.
+     */
+    public function windowDays(?int $companyId = null): int
+    {
+        $days = min(self::MAX_DAYS, (int) $this->settings->get('inventory.expiry_warning_days', $companyId));
+
+        return $days > 0 ? $days : 30;
+    }
+
     /** @return array{expired: int, warned: int} */
     public function run(?Carbon $now = null): array
     {

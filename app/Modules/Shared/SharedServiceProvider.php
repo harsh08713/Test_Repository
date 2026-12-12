@@ -23,6 +23,7 @@ use App\Modules\Shared\Models\Company;
 use App\Modules\Shared\Models\ImportBatch;
 use App\Modules\Shared\Models\Location;
 use App\Modules\Shared\Models\NumberSeries;
+use App\Modules\Shared\Services\ApprovalNoticeDigest;
 use App\Modules\Shared\Services\ApprovalService;
 use App\Modules\Shared\Services\NumberSeriesService;
 use App\Modules\Shared\Services\SettingsService;
@@ -54,6 +55,7 @@ class SharedServiceProvider extends ServiceProvider
         $this->app->scoped(SettingsService::class);
         $this->app->scoped(NumberSeriesService::class);
         $this->app->scoped(ApprovalService::class);
+        $this->app->scoped(ApprovalNoticeDigest::class);   // holds approval notices while a batch is sent (M0)
 
         // Importers are registered by the modules that own them; the registry itself holds no request state.
         $this->app->singleton(ImporterRegistry::class);
@@ -95,9 +97,9 @@ class SharedServiceProvider extends ServiceProvider
             $schedule->command('system:heartbeat')->everyMinute();
 
             // A nightly backup, and a weekly proof that one restores. Off until the installation turns it on (BACKUP_ENABLED=true), so a laptop is not filled with dumps.
-            if (config('formezy.backup.enabled')) {
-                $schedule->command('formezy:backup')->dailyAt('02:15')->withoutOverlapping();
-                $schedule->command('formezy:backup --verify')->weeklyOn(0, '03:00')->withoutOverlapping();
+            if (config('zenvanta.backup.enabled')) {
+                $schedule->command('zenvanta:backup')->dailyAt('02:15')->withoutOverlapping();
+                $schedule->command('zenvanta:backup --verify')->weeklyOn(0, '03:00')->withoutOverlapping();
             }
         });
 

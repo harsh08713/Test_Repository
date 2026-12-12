@@ -13,9 +13,11 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="g-search" class="sr-only">Search</label>
-                <input id="g-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Provider id, lead number or name…" class="input max-w-xs">
+            <x-filters :values="[$provider, $status, $from, $to]" id="lead-log-filters">
+                <x-slot:primary>
+                    <label for="g-search" class="sr-only">Search</label>
+                    <input id="g-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Provider id, lead number or name…" class="input max-w-xs">
+                </x-slot:primary>
 
                 <label for="g-provider" class="sr-only">Provider</label>
                 <select id="g-provider" wire:model.live="provider" class="input w-44">
@@ -33,7 +35,7 @@
                 <input id="g-from" type="date" wire:model.live="from" class="input w-40">
                 <label for="g-to" class="text-sm text-slate-600">to</label>
                 <input id="g-to" type="date" wire:model.live="to" class="input w-40">
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

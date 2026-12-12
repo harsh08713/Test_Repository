@@ -34,7 +34,7 @@
                 </div>
                 <div>
                     <label for="po-loc" class="label">Receive at branch</label>
-                    <select id="po-loc" wire:model="locationId" class="input">
+                    <select id="po-loc" wire:model.live="locationId" class="input">
                         <option value="">Select…</option>
                         @foreach ($branches as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
                     </select>
@@ -55,6 +55,20 @@
                 </div>
             </div>
         </section>
+
+        @if ($waiting !== [])
+            <section class="card" aria-labelledby="s-waiting">
+                <div class="card-header"><h2 id="s-waiting" class="text-sm font-semibold text-slate-900">Requisitions waiting to be ordered at this branch</h2></div>
+                <ul class="divide-y divide-slate-100 text-sm">
+                    @foreach ($waiting as $w)
+                        <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-2" wire:key="wr-{{ $w['id'] }}">
+                            <span><span class="font-mono text-xs">{{ $w['requisition_number'] }}</span> · {{ $w['item_name'] }} · {{ rtrim(rtrim($w['open'], '0'), '.') }} open (base units) · needed by {{ date('d-m-Y', strtotime($w['needed_by'])) }}</span>
+                            <button type="button" wire:click="addRequisitionLine({{ $w['id'] }})" class="btn-secondary btn-sm">Add to the order</button>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
 
         <section class="card" aria-labelledby="s-items">
             <div class="card-header">
@@ -84,6 +98,11 @@
                                 @endif
                             @endif
                             @error("items.$i.item_id")<p class="error">{{ $message }}</p>@enderror
+                            @if (($row['requisition_item_id'] ?? '') !== '')
+                                <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">For requisition {{ $requisitionNumbers[(int) $row['requisition_item_id']] ?? '' }}
+                                    <button type="button" wire:click="unlinkRequisition({{ $i }})" class="min-h-7 text-brand-700 hover:underline">Not for a requisition</button></p>
+                            @endif
+                            @error("items.$i.requisition_item_id")<p class="error">{{ $message }}</p>@enderror
                         </div>
                         <div class="sm:col-span-2">
                             <label for="pr{{ $i }}-q" class="label">Quantity</label>

@@ -15,13 +15,16 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-end gap-3">
-                <div><label for="c-q" class="block text-xs text-slate-500">Search</label><input id="c-q" type="search" wire:model.live.debounce.300ms="search" class="input w-52" placeholder="Number or name…"></div>
+            <x-filters :values="[$state, $approval]" id="campaign-filters" align="end">
+                <x-slot:primary>
+                    <div><label for="c-q" class="block text-xs text-slate-500">Search</label><input id="c-q" type="search" wire:model.live.debounce.300ms="search" class="input w-52" placeholder="Number or name…"></div>
+                </x-slot:primary>
+
                 <div><label for="c-state" class="block text-xs text-slate-500">State</label>
                     <select id="c-state" wire:model.live="state" class="input w-40"><option value="">All</option><option value="draft">Draft</option><option value="running">Running</option><option value="paused">Paused</option><option value="completed">Finished</option><option value="cancelled">Called off</option></select></div>
                 <div><label for="c-ap" class="block text-xs text-slate-500">Approval</label>
                     <select id="c-ap" wire:model.live="approval" class="input w-44"><option value="">Any</option><option value="draft">Draft</option><option value="pending">Waiting</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
-            </div>
+            </x-filters>
         </div>
         <div class="table-wrap">
             <table class="data-table">

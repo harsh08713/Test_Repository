@@ -24,6 +24,17 @@
         <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">Cancelled{{ $order->cancelled_at ? ' on '.$order->cancelled_at->format('d-m-Y') : '' }}: {{ $order->cancel_reason }}</div>
     @endif
 
+    @if ($fromRfq !== null)
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+            Made from request for quotation <a href="{{ route('procurement.rfqs.show', $fromRfq['id']) }}" wire:navigate class="font-mono text-xs font-medium text-brand-700 hover:underline">{{ $fromRfq['number'] }}</a>.
+            @forelse ($fromRfq['not_lowest'] as $choice)
+                <span class="block text-amber-800">{{ $choice->item_name }}: ₹ {{ Format::number($choice->awarded_rate, 2) }} chosen over the lowest ₹ {{ Format::number($choice->lowest_rate, 2) }} — {{ $choice->award_reason }}</span>
+            @empty
+                Every line is at the lowest valid price quoted.
+            @endforelse
+        </div>
+    @endif
+
     <section class="card" aria-labelledby="s-lines">
         <div class="card-header"><h2 id="s-lines" class="text-sm font-semibold text-slate-900">Lines</h2></div>
         <div class="table-wrap">
@@ -64,6 +75,7 @@
     @endif
 
     <livewire:shared.approval-panel type="purchase_order" :id="$order->id" :key="'ap-'.$order->id" />
+    <livewire:documents.panel type="purchase_order" :id="$order->id" :key="'docs-'.$order->id" />
 
     @if ($history->isNotEmpty())
         <section class="card" aria-labelledby="s-hist">

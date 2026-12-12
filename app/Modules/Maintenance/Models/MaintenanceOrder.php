@@ -8,7 +8,9 @@ use App\Modules\Maintenance\Policies\MaintenanceOrderPolicy;
 use App\Modules\Shared\Models\Concerns\BelongsToLocation;
 use App\Modules\Shared\Models\Concerns\ValidatesParentCompany;
 use App\Modules\Shared\Models\TenantModel;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -133,6 +135,18 @@ class MaintenanceOrder extends TenantModel
     public function isOverdue(): bool
     {
         return $this->isOpen() && $this->due_on !== null && $this->due_on->lt(now()->startOfDay());
+    }
+
+    /**
+     * Work orders not finished whose due date has passed: the same rule as `isOverdue()`, for a query (the list's filter and the dashboards).
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeLate(Builder $query, CarbonInterface $today): Builder
+    {
+        return $query->whereIn($this->qualifyColumn('state'), ['open', 'in_progress'])->whereNotNull($this->qualifyColumn('due_on'))
+            ->where($this->qualifyColumn('due_on'), '<', $today->toDateString());
     }
 
     protected function companyScopedParents(): array

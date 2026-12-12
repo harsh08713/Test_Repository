@@ -84,6 +84,6 @@ Company Admin and Super Admin hold everything. Sales roles see none of it. Every
 * **Sales do not take stock out.** Assumption 5 (an invoice posts nothing to stock) still holds, so stock is purchases, entries, transfers and scrap only.
   Say if an approved invoice (or a delivery) should issue stock, and if a sales *return* of goods should bring it back.
 * No GST, discount or freight on purchase orders; no purchase return to the supplier; no serial numbers; no partial cancellation of an order line.
-* No stock-count (cycle count) document: a count difference is a stock entry with a reason.
+* Stock counts (physical inventory and cycle counts, with blind counting, recounts, approval and a posting made once) are their own document since I1 — see [stock-counts.md](stock-counts.md). A stock entry with a reason is still there for a one-off difference.
 * A loss incident is not yet raised from scrap, an expired batch or a rejection — that is Phase L4.
 * The reorder date is "if ordered today": it does not forecast when stock will reach the reorder level.

@@ -14,7 +14,7 @@ use Symfony\Component\Process\Process;
  *  - **restoreCheck()** loads a backup into a scratch database next to the live one (`<name>_restorecheck`, dropped again whatever happens) and compares it with the live database table by
  *    table (RestoreComparison). A backup nobody has restored is a hope, not a backup.
  *
- * The tools are found through `formezy.backup.dump_binary` / `mysql_binary` (env BACKUP_MYSQLDUMP / BACKUP_MYSQL).
+ * The tools are found through `zenvanta.backup.dump_binary` / `mysql_binary` (env BACKUP_MYSQLDUMP / BACKUP_MYSQL).
  */
 final class BackupService
 {
@@ -29,7 +29,7 @@ final class BackupService
     /** @return array{path: string, bytes: int} */
     public function backup(int $keep = 14): array
     {
-        $this->ensureTool((string) config('formezy.backup.dump_binary'), 'mysqldump');
+        $this->ensureTool((string) config('zenvanta.backup.dump_binary'), 'mysqldump');
         $dir = $this->directory();
         is_dir($dir) || mkdir($dir, 0775, true);
 
@@ -42,7 +42,7 @@ final class BackupService
         }
 
         $process = new Process([
-            (string) config('formezy.backup.dump_binary'), '--host='.$db['host'], '--port='.$db['port'], '--user='.$db['username'], '--single-transaction', '--quick', '--routines', '--triggers',
+            (string) config('zenvanta.backup.dump_binary'), '--host='.$db['host'], '--port='.$db['port'], '--user='.$db['username'], '--single-transaction', '--quick', '--routines', '--triggers',
             '--no-tablespaces', '--default-character-set=utf8mb4', '--hex-blob', $db['database'],
         ], null, ['MYSQL_PWD' => $db['password']], null, 3600);
 
@@ -101,7 +101,7 @@ final class BackupService
      */
     public function restoreCheck(string $file): array
     {
-        $this->ensureTool((string) config('formezy.backup.mysql_binary'), 'mysql');
+        $this->ensureTool((string) config('zenvanta.backup.mysql_binary'), 'mysql');
 
         if (! is_file($file) || ! is_readable($file)) {
             throw new RuntimeException('That backup file was not found.');
@@ -124,7 +124,7 @@ final class BackupService
                 throw new RuntimeException('That backup file could not be read.');
             }
 
-            $process = new Process([(string) config('formezy.backup.mysql_binary'), '--host='.$db['host'], '--port='.$db['port'], '--user='.$db['username'], '--default-character-set=utf8mb4', $scratch],
+            $process = new Process([(string) config('zenvanta.backup.mysql_binary'), '--host='.$db['host'], '--port='.$db['port'], '--user='.$db['username'], '--default-character-set=utf8mb4', $scratch],
                 null, ['MYSQL_PWD' => $db['password']], $input, 3600);
             $process->run();
             fclose($input);

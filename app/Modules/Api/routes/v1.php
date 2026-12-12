@@ -2,6 +2,7 @@
 
 use App\Modules\Api\Http\Controllers\AttendanceController;
 use App\Modules\Api\Http\Controllers\AuthController;
+use App\Modules\Api\Http\Controllers\CallController;
 use App\Modules\Api\Http\Controllers\DealController;
 use App\Modules\Api\Http\Controllers\DeviceController;
 use App\Modules\Api\Http\Controllers\FollowupController;
@@ -11,6 +12,7 @@ use App\Modules\Api\Http\Controllers\LookupController;
 use App\Modules\Api\Http\Controllers\ProfileController;
 use App\Modules\Api\Http\Controllers\QuotationController;
 use App\Modules\Api\Http\Controllers\RoutePlanController;
+use App\Modules\Api\Http\Controllers\ShipmentController;
 use App\Modules\Api\Http\Controllers\SyncController;
 use App\Modules\Api\Http\Middleware\AssignRequestId;
 use App\Modules\Api\Http\Middleware\LogApiRequest;
@@ -71,6 +73,14 @@ Route::prefix('api/v1')->name('api.v1.')->middleware(['api', AssignRequestId::cl
 
         Route::get('quotations', [QuotationController::class, 'index'])->name('quotations.index');
         Route::get('quotations/{quotation}', [QuotationController::class, 'show'])->whereNumber('quotation')->name('quotations.show');
+
+        // a phone's call log (Calls): each call recorded on its own, a call sent again kept once (device_call_id)
+        Route::post('calls', [CallController::class, 'store'])->middleware('idempotent:required')->name('calls.store');
+
+        // deliveries (DL1): our delivery people's phones list their deliveries and record each step, with the phone's position
+        Route::get('shipments', [ShipmentController::class, 'index'])->name('shipments.index');
+        Route::get('shipments/{shipment}', [ShipmentController::class, 'show'])->whereNumber('shipment')->name('shipments.show');
+        Route::post('shipments/{shipment}/events', [ShipmentController::class, 'event'])->whereNumber('shipment')->middleware('idempotent:required')->name('shipments.events');
 
         Route::get('followups', [FollowupController::class, 'index'])->name('followups.index');
         Route::get('followups/calendar', [FollowupController::class, 'calendar'])->name('followups.calendar');

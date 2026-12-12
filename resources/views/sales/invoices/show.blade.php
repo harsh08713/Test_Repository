@@ -26,8 +26,19 @@
             @if ($canDownload)<a href="{{ route('sales.invoices.pdf', $invoice) }}" class="btn-secondary">Download PDF</a>@endif
             @if ($canViewOrder)<a href="{{ route('sales.orders.show', $invoice->order) }}" wire:navigate class="btn-secondary">View the order</a>@endif
             @if ($canReturn)<a href="{{ route('sales.returns.make', $invoice) }}" wire:navigate class="btn-secondary">Return or credit…</a>@endif
+            <a href="{{ route('sales.invoices.gst', $invoice) }}" wire:navigate class="btn-secondary">GST e-invoice / e-way bill</a>
+            @can('create', \App\Modules\Support\Models\Ticket::class)<a href="{{ route('support.tickets.create', ['invoice' => $invoice->id]) }}" wire:navigate class="btn-secondary">Raise a ticket</a>@endcan
         </div>
     </div>
+
+    @if ($gst->isNotEmpty())
+        <div class="flex flex-wrap gap-x-6 gap-y-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+            @if ($gst->has('einvoice'))<span>IRN <span class="break-all font-mono text-xs">{{ $gst['einvoice']->irn }}</span> · ack. {{ $gst['einvoice']->ack_no }}</span>@endif
+            @if ($gst->has('ewaybill'))<span>E-way bill <span class="font-mono">{{ $gst['ewaybill']->ewb_no }}</span>@if ($gst['ewaybill']->valid_until) · valid until {{ $gst['ewaybill']->valid_until->format('j M Y H:i') }}@endif</span>@endif
+        </div>
+    @endif
+
+    @include('accounts.partials.in-the-books', ['books' => $books])
 
     @if ($invoice->isCancelled())
         <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">Cancelled{{ $invoice->cancelled_at ? ' on '.$invoice->cancelled_at->format('j M Y') : '' }}@if ($invoice->cancel_reason): {{ $invoice->cancel_reason }}@endif</div>
@@ -107,6 +118,29 @@
         </section>
     @endif
 
+    @if ($shipments->isNotEmpty() || $canShip)
+        <section class="card" aria-labelledby="s-ship">
+            <div class="card-header flex-wrap gap-2">
+                <h2 id="s-ship" class="text-sm font-semibold text-slate-900">Delivery</h2>
+                @if ($canShip)<a href="{{ route('delivery.shipments.create', ['invoice' => $invoice->id]) }}" wire:navigate class="btn-secondary btn-sm" data-testid="ship-invoice">Send the goods</a>@endif
+            </div>
+            @if ($shipments->isEmpty())
+                <p class="card-body text-sm text-slate-500">Not sent yet.</p>
+            @else
+                <ul class="divide-y divide-slate-100 text-sm">
+                    @foreach ($shipments as $s)
+                        <li class="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2.5" wire:key="sh-{{ $s->id }}">
+                            <span><a href="{{ route('delivery.shipments.show', $s) }}" wire:navigate class="font-mono text-xs font-medium text-brand-700 hover:underline">{{ $s->shipment_number }}</a>
+                                · {{ $s->carrier?->name }}{{ $s->tracking_number ? ' · '.$s->tracking_number : '' }} · <x-delivery-status :status="$s->status" /></span>
+                            <span class="tabular-nums text-slate-600">{{ $s->delivered_at ? 'delivered '.$s->delivered_at->format('d-m-Y H:i') : 'promised by '.$s->promised_by->format('d-m-Y') }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    @endif
+
+    <livewire:documents.panel type="sales_invoice" :id="$invoice->id" :key="'docs-'.$invoice->id" />
     <livewire:shared.comments type="sales_invoice" :id="$invoice->id" :key="'cm-'.$invoice->id" />
 
     @if ($history->isNotEmpty())
@@ -116,7 +150,7 @@
                 @foreach ($history as $entry)
                     <li class="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2.5" wire:key="h-{{ $entry->id }}">
                         <span class="font-medium text-slate-900">{{ str_replace('_', ' ', ucfirst((string) ($entry->event ?? $entry->description))) }}</span>
-                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('formezy.display.datetime')) }}</span>
+                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('zenvanta.display.datetime')) }}</span>
                     </li>
                 @endforeach
             </ul>

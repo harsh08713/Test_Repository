@@ -136,3 +136,53 @@ Five more reports (33 in all), each reading the place that works its figure out:
   cannot be sent never undoes the export. At most **10** per person. A monthly schedule runs on day 1–28, so every month has it.
 * A **Send now** button makes and sends one at once without moving the next scheduled time (the cap of five waiting exports still applies).
 * **Not built:** sending to someone else or to an outside address (a file leaves the system only to the person whose access made it), a time zone other than the server's.
+
+## S1 — planning and analysis reports
+
+Seven more reports (**47 in all**); the figures come from the same services the screens use, so a number cannot differ between the page and the download. Full explanation: [planning.md](planning.md).
+
+| Report | Heading | Needs | Figures come from |
+|---|---|---|---|
+| Material shortage | Production | `production_order.view` + `stock.view` | `MaterialPlanner` (cumulative over every open production order) |
+| Vendor performance | Procurement | `purchase_order.view` | `VendorPerformance` (delivery, quality, price, weighted score, grade) |
+| Purchase rate analysis | Procurement | `purchase_order.view` | approved, uncancelled order lines, converted to the base unit |
+| Stock movement analysis | Inventory | `stock.view` | the stock ledger, by kind of movement: opening + movements = closing |
+| Inventory aging | Inventory | `stock.view` | `StockAging` (first in, first out; adds up to *Stock valuation*) |
+| Scrap analysis | Production | `stock.view` | stock scrap, production rejects, receipt rejections (never overlapping) |
+| Product BOM costing | Production | `bom.view` + `bom.view_cost` | `BomCosting` (material only; sub-assemblies rolled up; missing cost never zero) |
+
+A report that needs more than one right overrides `Report::canRun()` (the material shortage report also needs `stock.view`; the cost report `bom.view_cost`). `Report::plain()` trims a quantity or rate for display.
+
+## J1 — job work reports
+
+Two more (**49 in all**), both from `JobWorkFigures` and both needing `job_work.view`: **Job work orders** (by order date: job worker, process, good and rejected units, job charges, value still out, due date, state) and **Material at job workers** (each item still out now, its value, days away, age band and whether it is past its due-back date). See [job-work.md](job-work.md).
+
+## G1 — GST filing status
+
+One more (**50 in all**): **GST e-invoice and e-way bill status** (Sales, `sales_invoice.view`, restricted by `SalesOrderAccess::restrictInvoices`): issued invoices by invoice date with whether each needs an e-invoice (a valid GSTIN on the
+invoice), its IRN, and its e-way bill — by default only the ones that need an IRN and have none. See [gst-einvoice.md](gst-einvoice.md).
+
+## D1 — documents running out
+
+One more (51): **Documents running out** (Control, `document.view`): documents with a *valid until* in the period, or every one already run out — restricted by `DocumentAccess::restrict()` and each row's record asked again, as on the
+documents page. See [documents.md](documents.md).
+
+## T1 — support tickets
+
+One more (52): **Support tickets** (Sales, `ticket.view`, the person's branches): tickets raised in the period with category, priority, state, owner, the hours to the first reply and to the resolution (clock hours, from the ticket's
+own stamps) and whether a service level was missed (a ticket clock in the SLA log). See [support-tickets.md](support-tickets.md).
+
+## C1 — commission payable
+
+One more (**53 in all**): **Commission payable** (Sales, `commission.view`): per approved run and person, what the run pays — from `CommissionRunService::people` (the run page shows the same), everyone with `commission.view_all`,
+otherwise only the person's own lines. Overrides `collection()`. See [commission.md](commission.md).
+
+## J2 — ITC-04 working
+
+Two more (**55 in all**), both from `Itc04Statement` and both needing `job_work.view` (Production): **ITC-04: goods sent for job work (Table 4)** — every challan line sent in the period with the job worker's GSTIN or state, UQC, value and the rates — and **ITC-04: goods received back from job work (Table 5A)** — what came back against the original challans (first in, first out) with losses. Both override `collection()`; without dates they cover this financial year so far. See [job-work.md](job-work.md).
+
+## I1 — Stock counts
+
+One more (**56 in all**): **Stock count differences** (Inventory, `stock_count.view`): every counted line of the counts a person may see — the books, the count, the difference, the cost, the estimated value
+and where the count stands — with "only differences / only shortages / only posted counts". A blind count still being counted (its book figures are hidden until counting is finished) and a cancelled count are left
+out. The difference and the value are `StockCountFigures`' own SQL, not a second formula. See [stock-counts.md](stock-counts.md).

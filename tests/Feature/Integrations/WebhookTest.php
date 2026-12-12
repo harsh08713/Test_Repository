@@ -39,7 +39,7 @@ beforeEach(function () {
     $this->sign = function (string $raw, ?int $timestamp = null, string $secret = HOOK_SECRET): array {
         $timestamp ??= time();
 
-        return ['X-FormEzy-Timestamp' => (string) $timestamp, 'X-FormEzy-Signature' => 'sha256='.hash_hmac('sha256', "{$timestamp}.{$raw}", $secret)];
+        return ['X-ZenVanta-Timestamp' => (string) $timestamp, 'X-ZenVanta-Signature' => 'sha256='.hash_hmac('sha256', "{$timestamp}.{$raw}", $secret)];
     };
 });
 
@@ -156,7 +156,7 @@ it('needs a valid signature once a signing secret is set, and says which part is
     $raw = json_encode(indiaMartRecord());
 
     ($this->post)($this->im, $raw)->assertStatus(401)->assertJsonPath('error.code', 'stale_timestamp');                                              // no headers at all
-    ($this->post)($this->im, $raw, ['X-FormEzy-Timestamp' => (string) time(), 'X-FormEzy-Signature' => 'sha256=deadbeef'])->assertStatus(401)->assertJsonPath('error.code', 'invalid_signature');
+    ($this->post)($this->im, $raw, ['X-ZenVanta-Timestamp' => (string) time(), 'X-ZenVanta-Signature' => 'sha256=deadbeef'])->assertStatus(401)->assertJsonPath('error.code', 'invalid_signature');
     ($this->post)($this->im, $raw, ($this->sign)($raw, secret: 'a-different-secret'))->assertStatus(401)->assertJsonPath('error.code', 'invalid_signature');
     ($this->post)($this->im, $raw, ($this->sign)($raw, time() - 600))->assertStatus(401)->assertJsonPath('error.code', 'stale_timestamp');              // a correct signature, too old
     ($this->post)($this->im, $raw, ($this->sign)($raw, time() + 600))->assertStatus(401)->assertJsonPath('error.code', 'stale_timestamp');              // …or from the future

@@ -15,7 +15,7 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
+            <x-filters :values="[$costCenter, $year, $approval]" id="budget-filters">
                 <label for="b-cc" class="sr-only">Cost centre</label>
                 <select id="b-cc" wire:model.live="costCenter" class="input w-52"><option value="">All cost centres</option>@foreach ($costCenters as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
                 <label for="b-year" class="sr-only">Year</label>
@@ -24,7 +24,7 @@
                 <select id="b-appr" wire:model.live="approval" class="input w-44">
                     <option value="">Any state</option><option value="draft">Draft</option><option value="pending">Waiting for approval</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
                 </select>
-            </div>
+            </x-filters>
         </div>
         <div class="table-wrap">
             <table class="data-table">

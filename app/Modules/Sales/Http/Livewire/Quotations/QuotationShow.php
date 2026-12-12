@@ -240,7 +240,7 @@ class QuotationShow extends Component
             'canViewDeal' => $quotation->deal !== null && Gate::allows('view', $quotation->deal),
             'canViewCustomer' => $quotation->customer !== null && Gate::allows('view', $quotation->customer),
             'revisions' => $quotation->revisions()->get(['id', 'quotation_number', 'revision_no', 'state', 'grand_total', 'quotation_date']),
-            'states' => $quotation->stateHistory()->with('actor:id,name')->limit(50)->get(),
+            'states' => $quotation->stateHistory()->with(['actor:id,name', 'portalUser:id,name'])->limit(50)->get(),
             'dispatches' => $quotation->dispatches()->with('actor:id,name')->limit(20)->get(),
             'history' => Gate::allows('viewAudit', $quotation)
                 ? ActivityLog::query()->with('causer')->where('subject_type', $quotation->getMorphClass())->where('subject_id', $quotation->id)->latest('id')->limit(30)->get()

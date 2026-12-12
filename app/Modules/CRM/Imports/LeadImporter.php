@@ -61,7 +61,7 @@ final class LeadImporter implements CommitsInBatches, Importer
             new ImportColumn('source', 'Source', false, 'A lead source by name or code (Reference, Website, …). Blank uses the source chosen on the upload screen.', 'Reference', aliases: ['Lead Source']),
             new ImportColumn('requirement', 'Requirement', false, 'What they are looking for.', 'M10 hex bolts, 5,000 a month', aliases: ['Product', 'Products', 'Interested In', 'Enquiry', 'Inquiry', 'Need']),
             new ImportColumn('expected_value', 'Expected Value', false, 'Rupees, numbers only.', '250000', aliases: ['Value', 'Budget', 'Amount', 'Deal Value']),
-            new ImportColumn('assigned_to', 'Assigned To', false, 'E-mail address of the salesperson who gets the lead. Blank uses the owner chosen on the upload screen.', 'bde@formezy.test', aliases: ['Owner', 'Salesperson', 'Sales Person', 'Assigned', 'Assignee']),
+            new ImportColumn('assigned_to', 'Assigned To', false, 'E-mail address of the salesperson who gets the lead. Blank uses the owner chosen on the upload screen.', 'bde@zenvanta.test', aliases: ['Owner', 'Salesperson', 'Sales Person', 'Assigned', 'Assignee']),
             new ImportColumn('branch', 'Branch', false, 'Branch code. Blank uses the branch chosen on the upload screen.', 'AHD', text: true, aliases: ['Branch Code', 'Location']),
             new ImportColumn('next_followup', 'Next Follow-up', false, 'DD-MM-YYYY, optionally with a time (HH:MM). Plans a call for the owner. Must be in the future.', '15-10-2026 11:00', text: true, aliases: ['Follow Up', 'Followup', 'Followup Date', 'Follow Up Date', 'Next Follow Up', 'Next Followup']),
             new ImportColumn('remarks', 'Remarks', false, 'Anything else worth knowing.', 'Met at the Ahmedabad trade fair', aliases: ['Notes', 'Note', 'Comment', 'Comments']),
@@ -86,7 +86,7 @@ final class LeadImporter implements CommitsInBatches, Importer
     public function examples(): array
     {
         return [
-            ['lead_date' => '13-10-2026', 'name' => 'Shree Ganesh Traders', 'contact_person' => 'Meera Shah', 'mobile' => '9876543210', 'email' => 'meera@example.com', 'address' => '12 Ashram Road', 'city' => 'Ahmedabad', 'state' => 'Gujarat', 'district' => 'Ahmedabad', 'pin_code' => '380009', 'source' => 'Reference', 'requirement' => 'M10 hex bolts, 5,000 a month', 'expected_value' => '250000', 'assigned_to' => 'bde@formezy.test', 'branch' => 'AHD', 'next_followup' => '15-10-2026 11:00', 'remarks' => 'Met at the trade fair'],
+            ['lead_date' => '13-10-2026', 'name' => 'Shree Ganesh Traders', 'contact_person' => 'Meera Shah', 'mobile' => '9876543210', 'email' => 'meera@example.com', 'address' => '12 Ashram Road', 'city' => 'Ahmedabad', 'state' => 'Gujarat', 'district' => 'Ahmedabad', 'pin_code' => '380009', 'source' => 'Reference', 'requirement' => 'M10 hex bolts, 5,000 a month', 'expected_value' => '250000', 'assigned_to' => 'bde@zenvanta.test', 'branch' => 'AHD', 'next_followup' => '15-10-2026 11:00', 'remarks' => 'Met at the trade fair'],
             ['lead_date' => '', 'name' => 'Rajesh Patel', 'contact_person' => '', 'mobile' => '+91 98250 12345', 'email' => '', 'address' => '', 'city' => 'Surat', 'state' => '', 'district' => '', 'pin_code' => '395003', 'source' => '', 'requirement' => 'HDPE granules', 'expected_value' => '', 'assigned_to' => '', 'branch' => '', 'next_followup' => '', 'remarks' => ''],
         ];
     }

@@ -305,7 +305,7 @@ class RoutePlanForm extends Component
             'types' => StopType::cases(),
             'results' => $results,
             'max' => RoutePlanService::MAX_STOPS,
-            'defaultRadius' => (int) config('formezy.settings.geofence.radius_m.default', 500),
+            'defaultRadius' => (int) config('zenvanta.settings.geofence.radius_m.default', 500),
         ]);
     }
 }

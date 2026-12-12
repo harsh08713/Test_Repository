@@ -1,0 +1,1 @@
+O:23:"PHPStan\Cache\CacheItem":2:{s:11:"variableKey";s:74:"v2-d5cef08461dd5c675480abc47c217e2a96d6e658d32895586ef2d1f1f8a15b10-8.3.35";s:4:"data";a:3:{s:7:"classes";a:1:{s:67:"app\modules\analytics\http\livewire\concerns\moduledashboardfilters";b:1;}s:9:"functions";a:0:{}s:9:"constants";a:0:{}}}

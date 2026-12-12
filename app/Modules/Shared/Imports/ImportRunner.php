@@ -47,9 +47,9 @@ final class ImportRunner
         }
 
         // Look inside before keeping it: a renamed image or a zip bomb is refused at the door, not mid-import.
-        (new SpreadsheetReader((string) $file->getRealPath(), $extension))->assertSafe((int) config('formezy.imports.max_unpacked_mb'));
+        (new SpreadsheetReader((string) $file->getRealPath(), $extension))->assertSafe((int) config('zenvanta.imports.max_unpacked_mb'));
 
-        $disk = config('formezy.imports.disk');
+        $disk = config('zenvanta.imports.disk');
         $stored = $file->storeAs("imports/{$companyId}", Str::lower((string) Str::ulid()).'.'.$extension, $disk);
 
         if ($stored === false) {
@@ -203,14 +203,14 @@ final class ImportRunner
     {
         $importer = $this->importers->get($batch->importer);
         $phase = $apply ? 'apply' : 'check';
-        $disk = Storage::disk(config('formezy.imports.disk'));
+        $disk = Storage::disk(config('zenvanta.imports.disk'));
 
         if (! $disk->exists($batch->stored_path)) {
             throw new ImportFileException('The uploaded file is no longer available. Please upload it again.');
         }
 
         $reader = new SpreadsheetReader($disk->path($batch->stored_path), pathinfo($batch->stored_path, PATHINFO_EXTENSION));
-        $reader->assertSafe((int) config('formezy.imports.max_unpacked_mb'));
+        $reader->assertSafe((int) config('zenvanta.imports.max_unpacked_mb'));
 
         // Remember what the file calls its columns before anything can go wrong with them, so the person can map
         // them to our fields even when a required heading was not recognised.
@@ -220,7 +220,7 @@ final class ImportRunner
         [$map, $ignored, $mapping] = $this->mapHeadings($importer, $headings, (array) $batch->summaryValue('column_map', []));
 
         // The sheet's declared size can include thousands of formatted-but-empty rows, so it is only a progress estimate.
-        $maxRows = (int) config('formezy.imports.max_rows');
+        $maxRows = (int) config('zenvanta.imports.max_rows');
         $upperBound = min($maxRows, max(0, $reader->lastRow() - 1));
 
         $batch->errors()->delete();
@@ -236,11 +236,11 @@ final class ImportRunner
 
         $user = $batch->created_by !== null ? User::query()->find($batch->created_by) : null;
         $session = $importer->begin($batch->company_id, $batch->created_by, [...(array) $batch->summaryValue('options', []), '_batch_id' => $batch->id]);
-        $previewLimit = (int) config('formezy.imports.preview_rows');
+        $previewLimit = (int) config('zenvanta.imports.preview_rows');
         $totals = ['rows' => 0, 'created' => 0, 'updated' => 0, 'unchanged' => 0, 'errors' => 0];
         $preview = [];
 
-        $chunkRows = max(1, (int) config('formezy.imports.chunk_rows'));
+        $chunkRows = max(1, (int) config('zenvanta.imports.chunk_rows'));
         $commitEvery = $importer instanceof CommitsInBatches ? max(1, min($importer->commitEvery(), $chunkRows)) : $chunkRows;
 
         $pass = function () use ($reader, $map, $session, $batch, $apply, $phase, $user, $maxRows, $previewLimit, $chunkRows, $commitEvery, &$totals, &$preview) {

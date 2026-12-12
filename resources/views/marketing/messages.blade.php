@@ -7,14 +7,17 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-end gap-3">
-                <div><label for="m-q" class="block text-xs text-slate-500">Search</label><input id="m-q" type="search" wire:model.live.debounce.300ms="search" class="input w-52" placeholder="Name or address…"></div>
+            <x-filters :values="[$channel, $status, $campaign, $from, $to]" id="message-filters" align="end">
+                <x-slot:primary>
+                    <div><label for="m-q" class="block text-xs text-slate-500">Search</label><input id="m-q" type="search" wire:model.live.debounce.300ms="search" class="input w-52" placeholder="Name or address…"></div>
+                </x-slot:primary>
+
                 <div><label for="m-ch" class="block text-xs text-slate-500">Channel</label><select id="m-ch" wire:model.live="channel" class="input w-36"><option value="">All</option>@foreach ($channels as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div>
                 <div><label for="m-st" class="block text-xs text-slate-500">What happened</label><select id="m-st" wire:model.live="status" class="input w-56"><option value="">Anything</option><option value="sent">Handed to the mail server</option><option value="queued">Waiting</option><option value="failed">Failed</option><option value="suppressed">Not sent (consent or limit)</option><option value="not_connected">Not sent (channel not connected)</option></select></div>
                 <div><label for="m-ca" class="block text-xs text-slate-500">Campaign</label><select id="m-ca" wire:model.live="campaign" class="input w-52"><option value="">Any</option>@foreach ($campaigns as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></div>
                 <div><label for="m-from" class="block text-xs text-slate-500">From</label><input id="m-from" type="date" wire:model.live="from" class="input w-40"></div>
                 <div><label for="m-to" class="block text-xs text-slate-500">To</label><input id="m-to" type="date" wire:model.live="to" class="input w-40"></div>
-            </div>
+            </x-filters>
         </div>
         <div class="table-wrap">
             <table class="data-table">

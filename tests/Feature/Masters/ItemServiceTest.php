@@ -130,7 +130,7 @@ it('accepts every GST slab in the configured list, and follows the list when it 
         expect(purchaseErrors($this, ['item' => ['name' => "Rate {$i}", 'gst_rate' => (string) $rate]]))->toBe([]);
     }
 
-    config(['formezy.gst_rates' => [0, 5, 18]]);
+    config(['zenvanta.gst_rates' => [0, 5, 18]]);
     expect(purchaseErrors($this, ['item' => ['name' => 'Retired slab', 'gst_rate' => '12']]))->toHaveKey('item.gst_rate')
         ->and(purchaseErrors($this, ['item' => ['name' => 'Current slab', 'gst_rate' => '18']]))->toBe([]);
 });

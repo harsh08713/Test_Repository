@@ -345,6 +345,11 @@ final class ApprovalService
             ->orderBy('level')
             ->get();
 
+        // Value-based levels: a level with an "amount from" applies only to a document worth at least that (a document with no value never meets one). The levels left out are simply not
+        // asked, so a small order goes to the first level alone and a large one to both. If nothing applies, the single default approval stands — never "no approval".
+        $amount = $document->approvalAmount();
+        $configured = $configured->filter(fn (ApprovalLevel $l): bool => $l->amount_from === null || ($amount !== null && bccomp($amount, (string) $l->amount_from, 2) >= 0))->values();
+
         if ($configured->isEmpty()) {
             return [['level' => 1, 'name' => null, 'approver_role' => $document->defaultApproverRole(), 'approver_user_id' => null, 'due_hours' => null]];
         }

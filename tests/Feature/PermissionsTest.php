@@ -305,7 +305,8 @@ it('lets only the people who sell sign in to the mobile API by default — a nam
     $held = fn (string $role) => Role::findByName($role)->hasPermissionTo('api.access');
 
     foreach (Role::query()->pluck('name') as $role) {
-        expect($held($role))->toBe(in_array($role, ['BDE / Field Salesperson', 'Tele-caller', 'Sales Manager', 'Company Admin', 'Super Admin'], true), "{$role} and api.access");
+        // our own delivery staff record their deliveries from the phone (DL1: POST /api/v1/shipments/{id}/events)
+        expect($held($role))->toBe(in_array($role, ['BDE / Field Salesperson', 'Tele-caller', 'Sales Manager', 'Company Admin', 'Super Admin', 'Delivery Staff'], true), "{$role} and api.access");
     }
 
     expect(array_keys(PermissionRegistry::special()))->toContain('api.access');

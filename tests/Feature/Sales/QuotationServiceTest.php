@@ -44,7 +44,8 @@ beforeEach(function () {
     seedDefaults($this->acme);
     seedDefaults($this->globex);
     $this->ahd = makeLocation($this->acme, 'AHD', ['state_code' => '24']);
-    $this->mum = makeLocation($this->acme, 'MUM', ['state_code' => '27']);
+    // A branch in another state supplies under its own GSTIN (A0: `GstRegistrations::forBranch()` refuses one with none).
+    $this->mum = makeLocation($this->acme, 'MUM', ['state_code' => '27', 'gstin' => gstinFor('27', 'ABCDE1234F')]);
 
     $this->manager = makeUser(['Sales Manager'], [$this->acme]);
     $this->admin = makeUser(['Company Admin'], [$this->acme]);

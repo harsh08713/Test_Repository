@@ -31,9 +31,11 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="d-search" class="sr-only">Search</label>
-                <input id="d-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Name, deal number, mobile…" class="input max-w-xs">
+            <x-filters :values="[$owner, $approval, $closing, $branch]" id="deal-filters">
+                <x-slot:primary>
+                    <label for="d-search" class="sr-only">Search</label>
+                    <input id="d-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Name, deal number, mobile…" class="input max-w-xs">
+                </x-slot:primary>
 
                 <label for="d-owner" class="sr-only">Owner</label>
                 <select id="d-owner" wire:model.live="owner" class="input w-48">
@@ -59,7 +61,7 @@
                     <option value="">All branches</option>
                     @foreach ($branches as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
                 </select>
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

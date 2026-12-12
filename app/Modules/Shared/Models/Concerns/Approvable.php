@@ -39,6 +39,12 @@ trait Approvable
         $this->attributes['approval_status'] ??= ApprovalStatus::Draft->value;
     }
 
+    /** Overridden by a document that has a value (a purchase order, a sales order…): see ApprovableDocument::approvalAmount(). */
+    public function approvalAmount(): ?string
+    {
+        return null;
+    }
+
     /** @return MorphMany<Approval, $this> */
     public function approvals(): MorphMany
     {

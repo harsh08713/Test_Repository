@@ -16,12 +16,12 @@ function backupToolsMissing(): bool
 {
     $found = fn (string $binary) => $binary !== '' && (is_file($binary) || (new Process(PHP_OS_FAMILY === 'Windows' ? ['where', $binary] : ['which', $binary]))->run() === 0);
 
-    return ! $found((string) config('formezy.backup.dump_binary')) || ! $found((string) config('formezy.backup.mysql_binary'));
+    return ! $found((string) config('zenvanta.backup.dump_binary')) || ! $found((string) config('zenvanta.backup.mysql_binary'));
 }
 
 beforeEach(function () {
     Artisan::call('migrate', ['--force' => true]);
-    $this->dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'formezy-backup-test-'.Str::random(8);
+    $this->dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'zenvanta-backup-test-'.Str::random(8);
     $this->service = new BackupService($this->dir);
 });
 
@@ -84,10 +84,10 @@ it('keeps only the newest backups', function () {
 });
 
 it('runs from the command line, and says so when it cannot', function () {
-    config(['formezy.backup.dump_binary' => 'no-such-program-here']);
+    config(['zenvanta.backup.dump_binary' => 'no-such-program-here']);
 
-    expect(Artisan::call('formezy:backup'))->toBe(1)->and(Artisan::output())->toContain('mysqldump program was not found');
+    expect(Artisan::call('zenvanta:backup'))->toBe(1)->and(Artisan::output())->toContain('mysqldump program was not found');
 
-    config(['formezy.backup.mysql_binary' => 'no-such-program-here']);
-    expect(Artisan::call('formezy:restore-check', ['--file' => $this->dir.'/x.sql.gz']))->toBe(1)->and(Artisan::output())->toContain('mysql program was not found');
+    config(['zenvanta.backup.mysql_binary' => 'no-such-program-here']);
+    expect(Artisan::call('zenvanta:restore-check', ['--file' => $this->dir.'/x.sql.gz']))->toBe(1)->and(Artisan::output())->toContain('mysql program was not found');
 });

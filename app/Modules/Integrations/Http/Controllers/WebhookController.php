@@ -23,8 +23,8 @@ use Illuminate\Support\Facades\Cache;
  *  1. the address: a provider we know, a connection whose unguessable `key` matches, switched on and open to pushes — otherwise
  *     **404**, the same whether the address never existed or was switched off (nothing is confirmed to a guesser);
  *  2. the size: at most 64 KB and 200 records (**413**);
- *  3. the **signature**, when the company has set a signing secret: `X-FormEzy-Timestamp` (within five minutes of now) and
- *     `X-FormEzy-Signature: sha256=<hex>` where the hex is HMAC-SHA256, keyed with the secret, of `<timestamp>.<raw body>`
+ *  3. the **signature**, when the company has set a signing secret: `X-ZenVanta-Timestamp` (within five minutes of now) and
+ *     `X-ZenVanta-Signature: sha256=<hex>` where the hex is HMAC-SHA256, keyed with the secret, of `<timestamp>.<raw body>`
  *     (**401** otherwise). A signed request that has already been seen is answered as accepted and not looked at again (replay).
  *     A provider that cannot sign (IndiaMART's push, Just Dial's) relies on the key in the address alone; the settings screen says
  *     so, and a small relay that signs is the way to harden it;
@@ -108,17 +108,17 @@ class WebhookController
             return false;
         }
 
-        $timestamp = (string) $request->header('X-FormEzy-Timestamp', '');
-        $given = (string) $request->header('X-FormEzy-Signature', '');
+        $timestamp = (string) $request->header('X-ZenVanta-Timestamp', '');
+        $given = (string) $request->header('X-ZenVanta-Signature', '');
 
         if (! ctype_digit($timestamp) || abs(time() - (int) $timestamp) > self::TOLERANCE_SECONDS) {
-            throw new ApiException('stale_timestamp', 'The request is missing its X-FormEzy-Timestamp, or it is more than five minutes off.', 401);
+            throw new ApiException('stale_timestamp', 'The request is missing its X-ZenVanta-Timestamp, or it is more than five minutes off.', 401);
         }
 
         $expected = 'sha256='.hash_hmac('sha256', "{$timestamp}.{$raw}", $secret);
 
         if (! hash_equals($expected, $given)) {
-            throw new ApiException('invalid_signature', 'The X-FormEzy-Signature does not match this request.', 401);
+            throw new ApiException('invalid_signature', 'The X-ZenVanta-Signature does not match this request.', 401);
         }
 
         // the same signed request twice within the window is the same delivery: say yes, do nothing

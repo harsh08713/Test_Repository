@@ -10,7 +10,7 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
+            <x-filters :values="[$person, $reason]" id="violation-filters">
                 <label for="v-from" class="text-sm text-slate-600">From</label>
                 <input id="v-from" type="date" wire:model.live="from" class="input w-40">
                 <label for="v-to" class="text-sm text-slate-600">to</label>
@@ -27,7 +27,7 @@
                     <option value="">Any reason</option>
                     @foreach ($reasons as $r)<option value="{{ $r->value }}">{{ $r->label() }}</option>@endforeach
                 </select>
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

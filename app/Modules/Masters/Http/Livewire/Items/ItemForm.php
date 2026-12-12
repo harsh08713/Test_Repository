@@ -203,7 +203,7 @@ class ItemForm extends Component
                 ->where(fn ($q) => $q->whereIn('id', CompanyIndustryTemplate::query()->select('industry_template_id'))->orWhere('id', is_numeric($this->item['industry_template_id'] ?? null) ? (int) $this->item['industry_template_id'] : 0))
                 ->orderBy('name')->pluck('name', 'id')->all(),
             'baseUnit' => $baseUnit,
-            'gstRates' => array_map(fn ($rate) => rtrim(rtrim(number_format((float) $rate, 2, '.', ''), '0'), '.'), (array) config('formezy.gst_rates')),
+            'gstRates' => array_map(fn ($rate) => rtrim(rtrim(number_format((float) $rate, 2, '.', ''), '0'), '.'), (array) config('zenvanta.gst_rates')),
             'branches' => Location::query()->where(fn ($q) => $q->where('status', 'active')->orWhereIn('id', $usedLocations))->orderBy('name')->pluck('name', 'id')->all(),
             'suggestedCode' => $this->section === 'inventory' ? $service->suggestCode() : null,
             'summary' => $this->itemId !== null ? Item::query()->with(['itemGroup', 'baseUnit', 'uoms.unit'])->find($this->itemId) : null,

@@ -138,7 +138,7 @@ it('lets a device that signs in again replace its old token', function () {
 });
 
 it('signs out the least recently used device beyond the limit', function () {
-    config(['formezy.api.max_devices' => 2]);
+    config(['zenvanta.api.max_devices' => 2]);
 
     $first = ($this->login)(['device_id' => 'device-one-aaaa'])->json('data.token');
     Carbon::setTestNow(now()->addMinute());

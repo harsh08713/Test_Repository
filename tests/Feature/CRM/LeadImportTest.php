@@ -327,7 +327,7 @@ it('is idempotent: the same file uploaded again adds nothing', function () {
 it('commits imported leads a few at a time, so a branch’s number series is never held for a whole file', function () {
     // Each lead takes its branch's number series; a whole chunk in one transaction would keep everyone else who is
     // entering a lead in that branch waiting until the chunk was done.
-    expect(app(ImporterRegistry::class)->get('leads')->commitEvery())->toBe(50)->and(config('formezy.imports.chunk_rows'))->toBeGreaterThan(120);
+    expect(app(ImporterRegistry::class)->get('leads')->commitEvery())->toBe(50)->and(config('zenvanta.imports.chunk_rows'))->toBeGreaterThan(120);
 
     $rows = collect(range(1, 120))->map(fn (int $i) => ($this->row)(['name' => "Lead {$i}", 'mobile' => '90000'.str_pad((string) $i, 5, '0', STR_PAD_LEFT)]))->all();
     $component = ($this->upload)($this->manager, $rows);

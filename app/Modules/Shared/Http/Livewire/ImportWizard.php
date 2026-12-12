@@ -4,11 +4,13 @@ namespace App\Modules\Shared\Http\Livewire;
 
 use App\Models\User;
 use App\Modules\Shared\Enums\ImportStatus;
+use App\Modules\Shared\Imports\ImportedRecords;
 use App\Modules\Shared\Imports\Importer;
 use App\Modules\Shared\Imports\ImporterRegistry;
 use App\Modules\Shared\Imports\ImportFileException;
 use App\Modules\Shared\Imports\ImportRunner;
 use App\Modules\Shared\Models\ImportBatch;
+use App\Modules\Shared\Models\ImportBatchRecord;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
@@ -41,6 +43,14 @@ abstract class ImportWizard extends Component
      * @var array<array-key, mixed>
      */
     public array $mapping = [];
+
+    /** What the last *Send for approval* click did, for this page to say. */
+    #[Locked]
+    public string $sentNotice = '';
+
+    /** @var list<string> */
+    #[Locked]
+    public array $sentProblems = [];
 
     abstract protected function importerKey(): string;
 
@@ -87,6 +97,21 @@ abstract class ImportWizard extends Component
             ->whereIn('status', [ImportStatus::Uploaded, ImportStatus::Checking, ImportStatus::Checked, ImportStatus::Queued, ImportStatus::Processing, ImportStatus::Failed])
             ->latest('id')
             ->value('id');
+
+        // ...or to a finished import that made records still to be sent or followed through approval.
+        $this->batchId ??= $this->recentWithRecords();
+    }
+
+    /** This person's latest import of this kind, if it finished within a week and made records (ledgers, items, rates). */
+    private function recentWithRecords(): ?int
+    {
+        $latest = ImportBatch::query()->where('importer', $this->importerKey())->where('created_by', auth()->id())->latest('id')->first();
+
+        if ($latest === null || $latest->status !== ImportStatus::Completed || $latest->finished_at === null || $latest->finished_at->lt(now()->subDays(7))) {
+            return null;
+        }
+
+        return ImportBatchRecord::query()->where('import_batch_id', $latest->id)->exists() ? $latest->id : null;
     }
 
     /**
@@ -100,10 +125,10 @@ abstract class ImportWizard extends Component
         $this->authorizeImporter();
 
         $this->validate([
-            'file' => ['required', 'file', 'max:'.(int) config('formezy.imports.max_file_kb'), 'extensions:xlsx,csv'],
+            'file' => ['required', 'file', 'max:'.(int) config('zenvanta.imports.max_file_kb'), 'extensions:xlsx,csv'],
         ], [
             'file.required' => 'Choose the filled-in template (.xlsx) or a .csv file first.',
-            'file.max' => 'The file is too large (limit '.round((int) config('formezy.imports.max_file_kb') / 1024).' MB).',
+            'file.max' => 'The file is too large (limit '.round((int) config('zenvanta.imports.max_file_kb') / 1024).' MB).',
             'file.extensions' => 'Upload an .xlsx or .csv file.',
         ]);
 
@@ -181,9 +206,38 @@ abstract class ImportWizard extends Component
         }
     }
 
+    /**
+     * Send every draft this import made for approval, each through ApprovalService on its own (the uploader's own
+     * rights; an item still with Purchase is skipped and named). Approvers get one notice for the whole import.
+     */
+    public function sendForApproval(ImportedRecords $records): void
+    {
+        $batch = $this->currentBatch();
+
+        if ($batch->status !== ImportStatus::Completed) {
+            $this->addError('batch', 'Only a finished import can be sent for approval.');
+
+            return;
+        }
+
+        /** @var User $user */
+        $user = auth()->user();
+        $result = $records->sendForApproval($batch, $user);
+
+        $this->sentNotice = number_format($result['sent']).' sent for approval.'
+            .($result['problems'] !== [] ? ' '.number_format(count($result['problems']) + $result['more_problems']).' could not be sent:' : '')
+            .($result['left'] > 0 ? ' '.number_format($result['left']).' more to send: press the button again.' : '');
+        $this->sentProblems = $result['problems'];
+        if ($result['more_problems'] > 0) {
+            $this->sentProblems[] = '… and '.number_format($result['more_problems']).' more.';
+        }
+    }
+
     public function newImport(): void
     {
         $this->batchId = null;
+        $this->sentNotice = '';
+        $this->sentProblems = [];
         $this->file = null;
         $this->mapping = [];
         $this->resetErrorBag();
@@ -196,6 +250,8 @@ abstract class ImportWizard extends Component
 
         $this->batchId = $batch->id;
         $this->mapping = [];
+        $this->sentNotice = '';
+        $this->sentProblems = [];
         $this->resetErrorBag();
     }
 
@@ -240,6 +296,7 @@ abstract class ImportWizard extends Component
                 ($batch->status === ImportStatus::Checked && $batch->created_count + $batch->updated_count > 0)
                 || ($batch->status === ImportStatus::Failed && $batch->summaryValue('failed_during') === 'apply')
             ),
+            'standing' => $batch !== null && $batch->status === ImportStatus::Completed ? app(ImportedRecords::class)->standing($batch) : null,
             'rejected' => $batch !== null && $batch->error_count > 0 ? $batch->errors()->limit(50)->get() : collect(),
             'history' => ImportBatch::query()->with('uploader')->where('importer', $this->importerKey())->latest('id')->limit(8)->get(),
         ]);

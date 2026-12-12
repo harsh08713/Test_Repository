@@ -1,4 +1,4 @@
-# Operations: running, backing up, restoring and securing FormEzy ERP
+# Operations: running, backing up, restoring and securing ZenVanta ERP
 
 Phase 20, first slice. What was **run and verified** is marked so; what is **only advice** or **not done** is said plainly in the last two sections.
 
@@ -17,7 +17,7 @@ Deployment steps are in [README.md](../README.md#deployment). After each release
 
 ## 2. Backups (built and verified)
 
-`php artisan formezy:backup` writes a **gzip dump of the whole database** to `storage/app/backups/<database>-<date>-<time>.sql.gz` and keeps the newest 14 (`BACKUP_KEEP`).
+`php artisan zenvanta:backup` writes a **gzip dump of the whole database** to `storage/app/backups/<database>-<date>-<time>.sql.gz` and keeps the newest 14 (`BACKUP_KEEP`).
 
 * One consistent snapshot (`mysqldump --single-transaction`, with routines and triggers, UTF-8, binary columns as hex) — the application can keep running while it is made.
 * The database password is given to the tool through its environment, never on a command line, and is never written to a log or a message.
@@ -27,7 +27,7 @@ Deployment steps are in [README.md](../README.md#deployment). After each release
 
 ## 3. Proving a backup restores (built and verified)
 
-A backup nobody has restored is a hope. `php artisan formezy:restore-check` (or `formezy:backup --verify`, which does both):
+A backup nobody has restored is a hope. `php artisan zenvanta:restore-check` (or `zenvanta:backup --verify`, which does both):
 
 1. creates a scratch database next to the live one (`<database>_restorecheck`),
 2. loads the newest backup (or `--file=`) into it with the real `mysql` program,
@@ -43,12 +43,12 @@ This proves the **dump restores into a database with the same tables and rows**.
 ## 4. Restoring for real (disaster recovery)
 
 1. Stop the web server, the queue worker and the scheduler (so nothing writes while you restore).
-2. Keep the damaged database if you can: rename it (`create database industrial_crm_old; ...`) or dump it, so nothing is lost for good.
+2. Keep the damaged database if you can: rename it (`create database zenvanta_old; ...`) or dump it, so nothing is lost for good.
 3. Create an empty database with the same name, character set `utf8mb4` and collation `utf8mb4_unicode_ci`.
-4. Load the backup: `gunzip -c industrial_crm-YYYYMMDD-HHMMSS.sql.gz | mysql -u root -p industrial_crm` (on Windows: `php -r "..."` is not needed; use 7-Zip to unpack, then `mysql ... < file.sql`).
+4. Load the backup: `gunzip -c zenvanta-YYYYMMDD-HHMMSS.sql.gz | mysql -u root -p zenvanta` (on Windows: `php -r "..."` is not needed; use 7-Zip to unpack, then `mysql ... < file.sql`).
 5. Restore `storage/app/private` from its file backup.
 6. `php artisan migrate --status` (nothing should be pending if the backup is from this release; otherwise `php artisan migrate --force`), then `php artisan optimize:clear`.
-7. Start the scheduler and the worker; sign in; open **System health** (`/admin/health`), the dashboard, one lead, one invoice and the stock screen; run `php artisan formezy:restore-check` is *not* needed here — instead compare a few counts with what you expect.
+7. Start the scheduler and the worker; sign in; open **System health** (`/admin/health`), the dashboard, one lead, one invoice and the stock screen; run `php artisan zenvanta:restore-check` is *not* needed here — instead compare a few counts with what you expect.
 8. Everything done between the backup and the failure is lost. Say so to the people who worked in that time.
 
 Targets to agree with the owner (not decided): how much work may be lost (the backup interval: nightly = up to a day), and how long the system may be down while restoring.

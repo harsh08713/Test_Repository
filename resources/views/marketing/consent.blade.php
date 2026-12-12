@@ -22,11 +22,14 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-end gap-3">
-                <div><label for="k-q" class="block text-xs text-slate-500">Search</label><input id="k-q" type="search" wire:model.live.debounce.300ms="search" class="input w-56" placeholder="Part of an address…"></div>
+            <x-filters :values="[$channel, $status]" id="consent-filters" align="end">
+                <x-slot:primary>
+                    <div><label for="k-q" class="block text-xs text-slate-500">Search</label><input id="k-q" type="search" wire:model.live.debounce.300ms="search" class="input w-56" placeholder="Part of an address…"></div>
+                </x-slot:primary>
+
                 <div><label for="k-ch" class="block text-xs text-slate-500">Channel</label><select id="k-ch" wire:model.live="channel" class="input w-36"><option value="">All</option>@foreach ($channels as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div>
                 <div><label for="k-st" class="block text-xs text-slate-500">Answer</label><select id="k-st" wire:model.live="status" class="input w-36"><option value="">Any</option><option value="opted_in">Opted in</option><option value="opted_out">Opted out</option></select></div>
-            </div>
+            </x-filters>
         </div>
         <div class="table-wrap">
             <table class="data-table">

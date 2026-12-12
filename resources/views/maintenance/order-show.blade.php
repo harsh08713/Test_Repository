@@ -118,6 +118,8 @@
         </section>
     </div>
 
+    <livewire:documents.panel type="maintenance_order" :id="$order->id" :key="'docs-'.$order->id" />
+
     @if ($history->isNotEmpty())
         <section class="card" aria-labelledby="s-hist">
             <div class="card-header"><h2 id="s-hist" class="text-sm font-semibold text-slate-900">Audit trail</h2></div>

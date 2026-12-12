@@ -2,6 +2,8 @@
 
 namespace App\Modules\Sales\Http\Livewire\Returns;
 
+use App\Modules\Accounting\Models\Voucher;
+use App\Modules\Accounting\Services\SalesPosting;
 use App\Modules\Loss\Models\LossIncident;
 use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Shared\Models\ActivityLog;
@@ -52,6 +54,7 @@ class SalesReturnShow extends Component
             'invoice' => $return->invoice,
             'canViewInvoice' => Gate::allows('view', $return->invoice),
             'canEdit' => Gate::allows('update', $return),
+            'books' => Voucher::query()->where('source_type', SalesPosting::RETURN)->where('source_id', $return->id)->orderBy('id')->get()->filter(fn (Voucher $v) => Gate::allows('view', $v))->values(),
             'canReportLoss' => Gate::allows('create', LossIncident::class),
             'history' => Gate::allows('viewAudit', $return)
                 ? ActivityLog::query()->with('causer')->where('subject_type', $return->getMorphClass())->where('subject_id', $return->id)->latest('id')->limit(30)->get()

@@ -1,0 +1,1 @@
+O:23:"PHPStan\Cache\CacheItem":2:{s:11:"variableKey";s:74:"v2-1bae75f25590bfda7c8d15973c962f5642f533179f1bf0690c75567e2276df60-8.3.35";s:4:"data";a:3:{s:7:"classes";a:1:{s:46:"app\modules\accounting\console\autopostcommand";b:1;}s:9:"functions";a:0:{}s:9:"constants";a:0:{}}}

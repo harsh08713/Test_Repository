@@ -19,7 +19,7 @@ import { Browser } from './driver.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const origin = (process.env.BROWSER_CHECK_URL ?? 'http://127.0.0.1:8731').replace(/\/$/, '');
-const email = process.argv[2] ?? 'admin@formezy.test';
+const email = process.argv[2] ?? 'admin@zenvanta.test';
 const widths = (process.argv[3] ?? '375,768,1024').split(',').map(Number);
 const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 
@@ -45,6 +45,8 @@ const routes = JSON.parse(execFileSync(findPhp(), ['artisan', 'route:list', '--j
 const pages = [...new Set(routes
     .filter((r) => /^GET/.test(r.method) && !r.uri.includes('{') && r.uri !== '/' && !/^(livewire|up$|storage|_|imports\/|login$|logout$|api\/|manifest|sw\.js|offline)/.test(r.uri) && !/lookup$/.test(r.uri))
     .map((r) => `/${r.uri}`))].filter((p) => !only || only.test(p)).sort();
+// pages with a parameter (a record's own page) are not in the route list: name them, comma-separated, e.g. EXTRA=/accounts/outstanding/12,/accounts/vouchers/3
+pages.push(...(process.env.EXTRA ?? '').split(',').map((p) => p.trim()).filter(Boolean));
 
 const probe = String.raw`(() => {
     const doc = document.documentElement;
@@ -53,7 +55,7 @@ const probe = String.raw`(() => {
         .filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed')
         .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > doc.clientWidth + 1 && !e.closest('.table-wrap, [class*="overflow-x"], .fc, aside, [x-cloak], .sr-only'); })
         .slice(0, 4).map((e) => e.tagName.toLowerCase() + '.' + String(e.className).trim().split(/\s+/).slice(0, 4).join('.') + ' right=' + Math.round(e.getBoundingClientRect().right));
-    const small = [...document.querySelectorAll('main a[href], main button, main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), main select, main textarea, header a, header button')]
+    const small = [...document.querySelectorAll('main a[href], main button, main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), main select, main textarea, header a, header button, #app-tabs a, #app-tabs button')]
         .filter((e) => e.offsetParent !== null && !e.closest('.sr-only, [aria-hidden=true]'))
         .filter((e) => { const r = e.getBoundingClientRect(); const inline = getComputedStyle(e).display === 'inline'; return !inline && r.width > 0 && (r.width < 24 || r.height < 24); })
         .slice(0, 4).map((e) => e.tagName.toLowerCase() + ':' + (e.getAttribute('aria-label') || e.textContent.trim().slice(0, 18) || e.className.toString().slice(0, 20)) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height));

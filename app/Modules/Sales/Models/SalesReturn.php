@@ -106,6 +106,11 @@ class SalesReturn extends TenantModel implements ApprovableDocument
         return route('sales.returns.show', $this);
     }
 
+    public function approvalAmount(): ?string
+    {
+        return bcadd((string) $this->grand_total, '0', 2);
+    }
+
     public function approvalTitle(): string
     {
         return "{$this->typeLabel()} {$this->return_number} — {$this->party_name}";

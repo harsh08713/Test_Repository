@@ -25,7 +25,7 @@ it is refused (403)** — it holds neither stage permission, nor approval.
 * **Name** unique within the company (ignoring case and spacing). **Code** unique within the company, assigned in stage 2
   (`ITM-00007` is suggested); items without a code yet do not clash.
 * **Item group** and **base unit** must be active and the company's own.
-* **HSN/SAC** is 4, 6 or 8 digits. **GST rate** must be one of the slabs in `config/formezy.php → gst_rates` (edit the list when
+* **HSN/SAC** is 4, 6 or 8 digits. **GST rate** must be one of the slabs in `config/zenvanta.php → gst_rates` (edit the list when
   the law changes; rates already on approved items are never rewritten). **PO tolerance** is 0–100 %, two decimals.
 * **Unit conversions** (up to 10): "1 *unit* = *factor* base units", factor > 0 with at most 6 decimals, each unit once, never
   the base unit itself. If the base unit cannot be split (Nos, Box…), a factor must be a whole number ("1 Box = 2.5 Nos" is refused).

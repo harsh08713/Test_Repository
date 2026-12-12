@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Sales\Http\Controllers\GstDocumentDownloadController;
 use App\Modules\Sales\Http\Controllers\QuotationPdfController;
 use App\Modules\Sales\Http\Controllers\SalesInvoicePdfController;
 use App\Modules\Sales\Http\Controllers\SalesOrderPdfController;
@@ -30,6 +31,9 @@ Route::middleware('auth')->prefix('sales')->name('sales.')->group(function () {
     // Sales invoices: made by the system from an approved order; only read and downloaded here.
     Route::livewire('/invoices', Invoices\SalesInvoiceList::class)->name('invoices.index');
     Route::livewire('/invoices/{invoice}', Invoices\SalesInvoiceShow::class)->whereNumber('invoice')->name('invoices.show');
+    // GST: the e-invoice and e-way bill files of an invoice (made here, uploaded on the portal by a person) and the portal's answer.
+    Route::livewire('/invoices/{invoice}/gst', Invoices\SalesInvoiceGst::class)->whereNumber('invoice')->name('invoices.gst');
+    Route::get('/gst-documents/{document}/download', GstDocumentDownloadController::class)->whereNumber('document')->middleware('throttle:30,1')->name('gst-documents.download');
     // Returns and credit notes against an issued invoice; the fixed "make" path comes before {return}.
     Route::livewire('/returns', Returns\SalesReturnList::class)->name('returns.index');
     Route::livewire('/returns/make/{invoice}', Returns\SalesReturnForm::class)->whereNumber('invoice')->name('returns.make');

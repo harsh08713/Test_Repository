@@ -115,7 +115,7 @@
                             @if ($changed !== '')<span class="text-slate-500"> — {{ $changed }}</span>@endif
                             @if (! empty($note))<span class="text-slate-600"> — “{{ $note }}”</span>@endif
                         </span>
-                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('formezy.display.datetime')) }}</span>
+                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('zenvanta.display.datetime')) }}</span>
                     </li>
                 @endforeach
             </ul>

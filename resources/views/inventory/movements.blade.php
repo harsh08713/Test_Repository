@@ -9,9 +9,12 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="mv-search" class="sr-only">Search</label>
-                <input id="mv-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Item code or name…" class="input max-w-xs">
+            <x-filters :values="[$type, $branch]" id="movement-filters">
+                <x-slot:primary>
+                    <label for="mv-search" class="sr-only">Search</label>
+                    <input id="mv-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Item code or name…" class="input max-w-xs">
+                </x-slot:primary>
+
                 <label for="mv-type" class="sr-only">Kind</label>
                 <select id="mv-type" wire:model.live="type" class="input w-48">
                     <option value="">All kinds</option>
@@ -22,7 +25,7 @@
                     <option value="">All my branches</option>
                     @foreach ($branches as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
                 </select>
-            </div>
+            </x-filters>
         </div>
         <div class="table-wrap">
             <table class="data-table">

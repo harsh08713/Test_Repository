@@ -256,6 +256,8 @@
         @endif
     </section>
 
+    <livewire:calls.lead-panel :lead-id="$lead->id" :key="'calls-'.$lead->id" />
+
     <div class="grid gap-5 lg:grid-cols-2">
         <section class="card" aria-labelledby="s-stages">
             <div class="card-header"><h2 id="s-stages" class="text-sm font-semibold text-slate-900">Stage history</h2></div>
@@ -294,6 +296,7 @@
         </section>
     </div>
 
+    <livewire:documents.panel type="lead" :id="$lead->id" :key="'docs-'.$lead->id" />
     <livewire:shared.comments type="lead" :id="$lead->id" :key="'cm-'.$lead->id" />
 
     @if ($history->isNotEmpty())
@@ -309,7 +312,7 @@
                             <span class="font-medium text-slate-900">{{ str_replace('_', ' ', ucfirst((string) ($entry->event ?? $entry->description))) }}</span>
                             @if ($changed !== '')<span class="text-slate-500"> — {{ $changed }}</span>@endif
                         </span>
-                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('formezy.display.datetime')) }}</span>
+                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('zenvanta.display.datetime')) }}</span>
                     </li>
                 @endforeach
             </ul>

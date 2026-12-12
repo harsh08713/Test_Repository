@@ -4,9 +4,14 @@
             <h1 class="text-2xl font-semibold text-slate-900">Rates</h1>
             <p class="mt-1 text-sm text-slate-500">What one unit of an item costs at a branch, for a period. Only approved, active rates in force on the day are ever offered to a quotation or order. Rates are exclusive of GST.</p>
         </div>
-        @if ($canCreate)
-            <a href="{{ route('masters.rates.create') }}" wire:navigate class="btn-primary">Add rate</a>
-        @endif
+        <div class="flex flex-wrap items-center gap-2">
+            @can('rate.import')
+                <a href="{{ route('masters.rates.import') }}" wire:navigate class="btn-secondary"><x-icon name="upload" class="size-4" /> Import from Excel</a>
+            @endcan
+            @if ($canCreate)
+                <a href="{{ route('masters.rates.create') }}" wire:navigate class="btn-primary">Add rate</a>
+            @endif
+        </div>
     </div>
 
     @if (session('status'))
@@ -15,9 +20,11 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="r-search" class="sr-only">Search</label>
-                <input id="r-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Search item code, name or alias…" class="input max-w-xs">
+            <x-filters :values="[$branch, $list, $approval, $status, $on]" id="rate-filters">
+                <x-slot:primary>
+                    <label for="r-search" class="sr-only">Search</label>
+                    <input id="r-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Search item code, name or alias…" class="input max-w-xs">
+                </x-slot:primary>
 
                 <label for="r-branch" class="sr-only">Branch</label>
                 <select id="r-branch" wire:model.live="branch" class="input w-48">
@@ -47,7 +54,7 @@
 
                 <label for="r-on" class="text-sm text-slate-600">In force on</label>
                 <input id="r-on" type="date" wire:model.live="on" class="input w-40">
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

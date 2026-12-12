@@ -58,6 +58,11 @@ class Budget extends TenantModel implements ApprovableDocument
         return route('finance.budgets.show', $this);
     }
 
+    public function approvalAmount(): ?string
+    {
+        return bcadd((string) $this->amount, '0', 2);
+    }
+
     public function approvalTitle(): string
     {
         return 'Budget '.$this->period_start->format('M Y').' — '.($this->costCenter->name ?? 'cost centre');

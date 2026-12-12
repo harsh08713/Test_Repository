@@ -7,17 +7,24 @@
     @include('layouts.partials.pwa-head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full bg-navy-900 font-sans text-slate-800 antialiased">
-    <div class="flex min-h-screen items-center justify-center px-4 py-12">
+<body class="min-h-full bg-navy-950 font-sans text-slate-800 antialiased">
+    {{-- Soft light behind the card: decoration only. --}}
+    <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
+        <div class="absolute -top-40 left-1/2 size-[42rem] -translate-x-1/2 rounded-full bg-brand-600/25 blur-3xl"></div>
+        <div class="absolute -bottom-48 -right-32 size-[30rem] rounded-full bg-accent-500/15 blur-3xl"></div>
+        <img src="{{ asset('brand/zenvanta-mark-dark-bg.svg') }}" alt="" class="absolute -bottom-24 -left-24 hidden size-[34rem] opacity-[0.07] md:block">
+    </div>
+    <div class="relative flex min-h-dvh items-center justify-center px-4 py-8 sm:py-12">
         <div class="w-full max-w-md">
             <div class="mb-8 text-center">
-                <div class="mx-auto mb-3 flex size-12 items-center justify-center rounded-md bg-brand-600 text-lg font-bold text-white">F</div>
-                <h1 class="text-2xl font-bold text-white">{{ config('app.name') }}</h1>
-                <p class="mt-1 text-sm text-slate-400">Masters &amp; CRM-Marketing</p>
+                <h1 class="sr-only">{{ config('zenvanta.brand.product') }}</h1>
+                <img src="{{ asset('brand/zenvanta-stacked-dark-bg.svg') }}" alt="" class="mx-auto h-36 w-auto max-w-full sm:h-44">
+                <p class="mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">{{ config('zenvanta.brand.tagline') }}</p>
             </div>
-            <div class="rounded-md border-t-4 border-brand-600 bg-white p-8 shadow-xl">
+            <div class="rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-white/10 sm:p-8">
                 {{ $slot }}
             </div>
+            <p class="mt-6 text-center text-xs text-slate-400">{{ config('zenvanta.brand.product') }} by {{ config('zenvanta.brand.vendor') }}</p>
         </div>
     </div>
 

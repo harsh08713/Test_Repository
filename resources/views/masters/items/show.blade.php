@@ -141,6 +141,7 @@
         </section>
     </div>
 
+    <livewire:documents.panel type="item" :id="$item->id" :key="'docs-'.$item->id" />
     <livewire:shared.comments type="item" :id="$item->id" :key="'cm-'.$item->id" />
 
     {{-- stage history --}}
@@ -168,7 +169,7 @@
                         <span class="font-medium text-slate-900">{{ $entry->label() }}</span>
                         @if ($entry->comment)<span class="text-slate-600"> — “{{ $entry->comment }}”</span>@endif
                     </span>
-                    <span class="text-xs text-slate-500">{{ $entry->actor?->name ?? 'System' }} · {{ $entry->created_at?->format(config('formezy.display.datetime')) }}</span>
+                    <span class="text-xs text-slate-500">{{ $entry->actor?->name ?? 'System' }} · {{ $entry->created_at?->format(config('zenvanta.display.datetime')) }}</span>
                 </li>
             @endforeach
         </ul>
@@ -182,7 +183,7 @@
                     @foreach ($rows as $row)
                         <li class="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2.5" wire:key="d-{{ $row->id }}">
                             <span>Round {{ $cycle }}, level {{ $row->level }}: <strong>{{ ucfirst($row->status->value) }}</strong>@if ($row->comment) <span class="text-slate-600">— “{{ $row->comment }}”</span>@endif</span>
-                            <span class="text-xs text-slate-500">{{ $row->actor?->name ?? 'waiting' }}@if ($row->acted_at) · {{ $row->acted_at->format(config('formezy.display.datetime')) }}@endif</span>
+                            <span class="text-xs text-slate-500">{{ $row->actor?->name ?? 'waiting' }}@if ($row->acted_at) · {{ $row->acted_at->format(config('zenvanta.display.datetime')) }}@endif</span>
                         </li>
                     @endforeach
                 @endforeach

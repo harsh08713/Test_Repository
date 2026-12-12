@@ -21,7 +21,7 @@ records can be used in transactions.
 > never change once sent, approval before sending, PDF and e-mail, expiry — see [docs/quotations.md](docs/quotations.md). Phase 12 adds
 > **sales orders** (from an accepted quotation, an approved deal or directly for a regular customer, with a credit check) whose approval makes
 > **exactly one sales invoice** — see [docs/sales-orders.md](docs/sales-orders.md). Phases 13–14 added dashboards, reports, Customer 360, tasks and SLAs, and Phase 15 **campaigns** (approved templates, consent, a frequency cap, a message log, attribution) and a **workflow builder** — see [docs/marketing.md](docs/marketing.md). See the [roadmap](docs/roadmap.md) and the authoritative
-> [brief](FormEzy_ERP_Master_AI_Coding_Prompt.md). All documentation is indexed in [docs/index.md](docs/index.md); inquiries and
+> [brief](ZenVanta_ERP_Master_AI_Coding_Prompt.md). All documentation is indexed in [docs/index.md](docs/index.md); inquiries and
 > deals are in [docs/deals.md](docs/deals.md) and the marketplaces in [docs/integrations.md](docs/integrations.md).
 
 ## Requirements
@@ -42,7 +42,7 @@ composer install
 cp .env.example .env            # Windows: copy .env.example .env
 php artisan key:generate
 
-# create two empty databases: industrial_crm (app) and industrial_crm_test (tests)
+# create two empty databases: zenvanta (app) and zenvanta_test (tests)
 # then check DB_* in .env
 
 php artisan migrate --seed      # schema + roles/permissions + demo companies and users
@@ -63,41 +63,45 @@ and escalations, and the IndiaMART pull, are run by the **scheduler**, every fiv
 
 ### Demo accounts
 
-`php artisan db:seed` (non-production only) creates two companies — *FormEzy Demo Industries* (3 branches) and
-*Bharat Fasteners* — and one user per role. Every demo password is `password`.
+`php artisan db:seed` (non-production only) creates three companies — *ZenVanta Demo Industries* (3 branches),
+*Bharat Fasteners* and the healthcare dealer *Medisurge Healthcare Solutions* (10 branches across India, hospitals, 35 surgical
+products, 60 tenders — see [docs/healthcare.md](docs/healthcare.md)) — and one user per role. Every demo password is `password`.
 
 | Email | Role | Sees |
 |---|---|---|
-| admin@formezy.test | Super Admin | both companies; holds every permission explicitly, cross-company entries are audited |
-| companyadmin@formezy.test | Company Admin | demo company, all branches |
-| approver@formezy.test | Approver | approve rights on every approvable form |
-| purchase@ / inventory@ / accounts@ / operations@formezy.test | Purchase / Inventory / Accounts / Operations | Operations is view + comment only on Items |
-| manager@formezy.test | Sales Manager | manages both demo sales teams; sees their leads and the unassigned pool, hands leads over, imports them |
-| bde@formezy.test | BDE / Field Salesperson | Ahmedabad branch only; has a published route plan for today, his own leads (one with an overdue follow-up) |
-| bde2@formezy.test | BDE / Field Salesperson | Mumbai branch only; has **no** route plan for today (attendance is refused) |
-| finance@formezy.test | Finance Controller | approves budgets (Accounts makes them); reads profitability and budget against actual |
-| management@formezy.test | Management | read-only: profitability, budgets, loss incidents, dashboards, every employee file (no sensitive fields) |
-| hr@formezy.test | HR Manager | the employee files, org chart, notice and exit, papers, HR dashboard |
-| quality@formezy.test | Quality/Loss Manager | validates loss figures, approves workflow moves (closing), verifies corrective actions |
-| investigator@formezy.test | Investigator | investigates the demo press-line stoppage and owns its preventive action |
-| telecaller@formezy.test | Tele-caller | Ahmedabad + Surat; on no team; has her own lead and a call to make on one of Bhavin's (so she can open it) |
+| admin@zenvanta.test | Super Admin | both companies; holds every permission explicitly, cross-company entries are audited |
+| companyadmin@zenvanta.test | Company Admin | demo company, all branches |
+| approver@zenvanta.test | Approver | approve rights on every approvable form |
+| purchase@ / inventory@ / accounts@ / operations@zenvanta.test | Purchase / Inventory / Accounts / Operations | Operations is view + comment only on Items |
+| manager@zenvanta.test | Sales Manager | manages both demo sales teams; sees their leads and the unassigned pool, hands leads over, imports them |
+| bde@zenvanta.test | BDE / Field Salesperson | Ahmedabad branch only; has a published route plan for today, his own leads (one with an overdue follow-up) |
+| bde2@zenvanta.test | BDE / Field Salesperson | Mumbai branch only; has **no** route plan for today (attendance is refused) |
+| finance@zenvanta.test | Finance Controller | approves budgets (Accounts makes them); reads profitability and budget against actual |
+| management@zenvanta.test | Management | read-only: profitability, budgets, loss incidents, dashboards, every employee file (no sensitive fields) |
+| hr@zenvanta.test | HR Manager | the employee files, org chart, notice and exit, papers, HR dashboard |
+| quality@zenvanta.test | Quality/Loss Manager | validates loss figures, approves workflow moves (closing), verifies corrective actions |
+| investigator@zenvanta.test | Investigator | investigates the demo press-line stoppage and owns its preventive action |
+| telecaller@zenvanta.test | Tele-caller | Ahmedabad + Surat; on no team; has her own lead and a call to make on one of Bhavin's (so she can open it) |
+| driver@zenvanta.test | Delivery Staff | Ahmedabad; **My deliveries** has the demo sheet on our own van to deliver (from the phone, with its position) |
+| tender@zenvanta.test | Tender Executive | Medisurge only, every branch: the tender cell — prices bids, ticks papers, records submissions and results (never approves) |
+| bde.north@ / bde.south@ / bde.east@ / bde.west@zenvanta.test | BDE / Field Salesperson | Medisurge only: North (Delhi, Lucknow, Jaipur), South (Bengaluru, Chennai, Hyderabad), East (Kolkata, Patna), West (Ahmedabad, Mumbai) — their hospital leads and tenders |
 
 The demo data is seeded **relative to the day it is seeded** (today's route plan, yesterday's missed follow-up), so run
 `php artisan migrate:fresh --seed` again to see it as intended on another day. To try the duplicate warning, start a new
-lead as `bde@formezy.test` and type the mobile number `9000000104`.
+lead as `bde@zenvanta.test` and type the mobile number `9000000104`.
 
 The sales roles (manager, BDEs, tele-caller) and the admins can also sign in to the **mobile API** with the same e-mail and
 password:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8731/api/v1/auth/login -H "Content-Type: application/json" -H "Accept: application/json" \
-  -d '{"email":"bde@formezy.test","password":"password","device_name":"curl"}'
+  -d '{"email":"bde@zenvanta.test","password":"password","device_name":"curl"}'
 ```
 
 ## Quality gates
 
 ```bash
-composer test       # Pest (Feature, Unit and the multi-process Concurrency suite) on the industrial_crm_test database
+composer test       # Pest (Feature, Unit and the multi-process Concurrency suite) on the zenvanta_test database
 composer lint       # Laravel Pint (--test)
 composer analyse    # Larastan, level 6
 composer check      # all three
@@ -125,7 +129,7 @@ JavaScript: one success message per action, the follow-up calendar (with a drag)
 spreadsheet upload with column mapping, and attendance from a position. The checks add a few records, so seed again
 afterwards. Run it after any change to a screen's JavaScript, to the layout, or to Livewire itself.
 
-`php artisan formezy:docs` regenerates `docs/permission-matrix.md` and `docs/route-inventory.md` from the code.
+`php artisan zenvanta:docs` regenerates `docs/permission-matrix.md` and `docs/route-inventory.md` from the code.
 
 ## How the foundation works
 
@@ -278,7 +282,7 @@ with their row numbers; re-uploading is always safe. Needs the `geography.import
 5. `php artisan optimize` (config, route, view, event caches); run `php artisan storage:link`.
 6. Keep a worker alive (`php artisan queue:work --tries=3`, under Supervisor / a Windows service) and add the
    scheduler cron: `* * * * * php /path/artisan schedule:run`.
-7. Point the web root at `public/`; serve over HTTPS. Set `BACKUP_ENABLED=true` (nightly `formezy:backup`, and a weekly `--verify` that restores it into a scratch database to prove it) and copy the files in `storage/app/backups` off the server — see [docs/operations.md](docs/operations.md) for backups, the restore procedure and the security checklist.
+7. Point the web root at `public/`; serve over HTTPS. Set `BACKUP_ENABLED=true` (nightly `zenvanta:backup`, and a weekly `--verify` that restores it into a scratch database to prove it) and copy the files in `storage/app/backups` off the server — see [docs/operations.md](docs/operations.md) for backups, the restore procedure and the security checklist.
 8. Marketplaces: use a cache every process shares (`CACHE_STORE=database` or `redis`) — the one-lead-per-buyer lock lives in it — keep the
    queue worker and the scheduler running, and save the IndiaMART key and any signing secrets under Company settings → Integrations.
 9. Mobile API: set `API_CORS_ORIGINS` only if a browser client on another host will call it; the scheduler's daily jobs
@@ -387,9 +391,9 @@ e-mail with a dispatch log. For e-mail to leave the building set `MAIL_MAILER` (
 - Attendance is one check-in per day (no check-out, no per-stop visit confirmation yet). *My day* uses the browser's
   location until the mobile API arrives in Phase 8; a desktop browser is usually less accurate than the 150 m the rule asks
   for, so try it from a phone, or raise *Company settings → Field sales → worst GPS accuracy accepted* while testing.
-- To try attendance locally, sign in as `bde@formezy.test`: the demo plan's first stop is in the centre of Ahmedabad, so from
+- To try attendance locally, sign in as `bde@zenvanta.test`: the demo plan's first stop is in the centre of Ahmedabad, so from
   anywhere else you will be refused (and see the attempt in the violation log). Edit the plan's first stop to your own
-  coordinates as `manager@formezy.test` to see it accepted.
+  coordinates as `manager@zenvanta.test` to see it accepted.
 - Target achievement is read from approved sales orders (Phase 12); the policy for what counts is in
   [docs/field-sales.md](docs/field-sales.md). Stop coordinates are typed in (no map picker); route-plan import is not built.
 - A faked GPS on the device cannot be detected by the server.

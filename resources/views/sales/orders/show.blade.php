@@ -72,7 +72,7 @@
         <div class="card-header"><h2 id="s-credit" class="text-sm font-semibold text-slate-900">Credit check</h2><span class="badge {{ $order->credit_result->badge() }}">{{ $order->credit_result->label() }}</span></div>
         <div class="card-body space-y-1 text-sm text-slate-700">
             @if ($order->credit_limit !== null)
-                <p>Credit limit <strong class="tabular-nums">₹ {{ Format::number($order->credit_limit, 2) }}</strong> · already out on other orders still in their credit days <strong class="tabular-nums">₹ {{ Format::number($order->credit_exposure, 2) }}</strong> · this order <strong class="tabular-nums">₹ {{ Format::number($order->grand_total, 2) }}</strong>.</p>
+                <p>Credit limit <strong class="tabular-nums">₹ {{ Format::number($order->credit_limit, 2) }}</strong> · {{ $creditFromBills ? 'already owed, less money on account, and on other orders not yet invoiced' : 'already out on other orders still in their credit days' }} <strong class="tabular-nums">₹ {{ Format::number($order->credit_exposure, 2) }}</strong> · this order <strong class="tabular-nums">₹ {{ Format::number($order->grand_total, 2) }}</strong>.</p>
             @elseif ($order->credit_result === CreditResult::Ignored)
                 <p>The company has switched the credit check off.</p>
             @elseif ($order->credit_result === CreditResult::NoLimit)
@@ -81,7 +81,7 @@
                 <p>Not checked yet: it is checked when the order is saved and again when it is sent for approval.</p>
             @endif
             @if ($order->credit_override_reason)<p class="text-indigo-800">Allowed over the limit: “{{ $order->credit_override_reason }}”</p>@endif
-            <p class="text-xs text-slate-500">Nothing records payments yet, so goods sold on credit count as unpaid until the customer’s credit days are over.</p>
+            <p class="text-xs text-slate-500">{{ $creditFromBills ? 'Read from the customer’s bills at every branch, as when the order was last checked.' : 'The books have not begun, so payments are not known: goods sold on credit count as unpaid until the customer’s credit days are over.' }}</p>
         </div>
     </section>
 
@@ -164,6 +164,7 @@
         </ul>
     </section>
 
+    <livewire:documents.panel type="sales_order" :id="$order->id" :key="'docs-'.$order->id" />
     <livewire:shared.comments type="sales_order" :id="$order->id" :key="'cm-'.$order->id" />
 
     @if ($history->isNotEmpty())
@@ -179,7 +180,7 @@
                             <span class="font-medium text-slate-900">{{ str_replace('_', ' ', ucfirst((string) ($entry->event ?? $entry->description))) }}</span>
                             @if ($changed !== '')<span class="text-slate-500"> — {{ $changed }}</span>@endif
                         </span>
-                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('formezy.display.datetime')) }}</span>
+                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('zenvanta.display.datetime')) }}</span>
                     </li>
                 @endforeach
             </ul>

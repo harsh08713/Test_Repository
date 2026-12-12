@@ -11,6 +11,7 @@ use App\Modules\Reports\Support\ReportInput;
 use App\Modules\Sales\Models\Quotation;
 use App\Modules\Shared\Contracts\ApprovableDocument;
 use App\Modules\Shared\Models\Approval;
+use App\Modules\Support\Models\Ticket;
 use App\Modules\Workspace\Enums\SlaKind;
 use App\Modules\Workspace\Models\SlaBreach;
 use App\Modules\Workspace\Models\SlaClock;
@@ -181,6 +182,7 @@ class SlaBreachList extends Component
         $tasks = Task::query()->whereIn('id', $ids('task'))->get()->keyBy('id');
         $quotations = Quotation::query()->whereIn('id', $ids('quotation'))->get()->keyBy('id');
         $approvals = Approval::query()->whereIn('id', $ids('approval'))->with('approvable')->get()->keyBy('id');
+        $tickets = Ticket::query()->whereIn('id', $ids('ticket'))->get()->keyBy('id');   // the branch scope: another branch's ticket stays unnamed
 
         $out = [];
 
@@ -194,6 +196,7 @@ class SlaBreachList extends Component
                 'quotation' => isset($quotations[$id]) ? ['label' => $quotations[$id]->quotation_number.' · '.$quotations[$id]->party_name, 'url' => route('sales.quotations.show', $id)] : null,
                 'approval' => isset($approvals[$id]) && $approvals[$id]->approvable instanceof ApprovableDocument
                     ? ['label' => $approvals[$id]->approvable->approvalTitle(), 'url' => (string) $approvals[$id]->approvable->approvalUrl()] : null,
+                'ticket' => isset($tickets[$id]) ? ['label' => $tickets[$id]->ticket_number.' · '.$tickets[$id]->party_name, 'url' => route('support.tickets.show', $id)] : null,
                 default => null,
             };
 

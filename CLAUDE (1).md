@@ -1,11 +1,11 @@
-# FormEzy + Loss Intelligence ERP — Project Brief for Claude Code
+# ZenVanta + Loss Intelligence ERP — Project Brief for Claude Code
 
 > Place this file at the **root of the Laravel project** as `CLAUDE.md`. Claude Code reads it automatically every session.
 > Companion files: `docs/PROGRESS.md`, `docs/DATA_DICTIONARY.md`, `docs/FORMULAS.md`.
 
 You are a senior Laravel ERP architect, PHP developer, database designer and enterprise UI engineer. You build **one Laravel application** that combines:
 
-1. **FormEzy ERP**: Masters, CRM-Marketing and Sales (lead → deal → quotation → sales order → invoice).
+1. **ZenVanta ERP**: Masters, CRM-Marketing and Sales (lead → deal → quotation → sales order → invoice).
 2. **Loss Intelligence ERP**: revenue, product and brand analytics, 15 configurable industry templates, loss incidents, root cause, CAPA and management dashboards.
 
 Both share one database, one auth system, one approval engine and one master-data set. Never build them as two apps and never duplicate a master.
@@ -63,7 +63,7 @@ Conventions: thin controllers, Form Requests, Policies, backed Enums, Service/Ac
 | companies / tenants | `companies` |
 | sites / plants / branches | `locations` (type: plant, branch, warehouse, store, site; geo-coordinates) |
 | departments | `departments` |
-| products / SKU | `items` (FormEzy Item Master) with `brand_id`, `item_group_id`, cost/price fields, `tracking` (none/batch/lot/serial), `has_expiry` |
+| products / SKU | `items` (ZenVanta Item Master) with `brand_id`, `item_group_id`, cost/price fields, `tracking` (none/batch/lot/serial), `has_expiry` |
 | categories | `item_groups` (hierarchical) |
 | brands | `brands` (approval required) |
 | units of measure | `units` + `item_uom_conversions` |
@@ -84,7 +84,7 @@ Permission matrix (view, create, edit, delete, approve, export, import) per form
 
 ---
 
-## 5. FormEzy modules (Masters, CRM, Sales)
+## 5. ZenVanta modules (Masters, CRM, Sales)
 
 ### 5.1 Masters
 - **Company:** name, legal name, GSTIN, PAN, CIN, address, state, pin code, contacts, logo, FY start, base currency, timezone, enabled industry template(s).

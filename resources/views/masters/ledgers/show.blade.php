@@ -127,6 +127,7 @@
 
     <livewire:shared.approval-panel type="ledger" :id="$ledger->id" :key="'ap-'.$ledger->id" />
 
+    <livewire:documents.panel type="ledger" :id="$ledger->id" :key="'docs-'.$ledger->id" />
     <livewire:shared.comments type="ledger" :id="$ledger->id" :key="'cm-'.$ledger->id" />
 
     @if ($history->isNotEmpty())
@@ -143,7 +144,7 @@
                             @if ($changed !== '')<span class="text-slate-500"> — {{ $changed }}</span>@endif
                             @if (! empty($entry->properties['comment']))<span class="text-slate-600"> — “{{ $entry->properties['comment'] }}”</span>@endif
                         </span>
-                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('formezy.display.datetime')) }}</span>
+                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('zenvanta.display.datetime')) }}</span>
                     </li>
                 @endforeach
             </ul>

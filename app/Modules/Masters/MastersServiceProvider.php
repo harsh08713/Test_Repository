@@ -3,6 +3,9 @@
 namespace App\Modules\Masters;
 
 use App\Modules\Masters\Imports\GeographyImporter;
+use App\Modules\Masters\Imports\ItemImporter;
+use App\Modules\Masters\Imports\LedgerImporter;
+use App\Modules\Masters\Imports\RateImporter;
 use App\Modules\Masters\Models\AccountGroup;
 use App\Modules\Masters\Models\Block;
 use App\Modules\Masters\Models\Brand;
@@ -62,6 +65,11 @@ class MastersServiceProvider extends ServiceProvider
         ]);
 
         $this->app->make(ImporterRegistry::class)->register(new GeographyImporter);
+
+        // M0 onboarding imports: the masters a new client brings with them
+        $this->app->make(ImporterRegistry::class)->register(new LedgerImporter);
+        $this->app->make(ImporterRegistry::class)->register(new ItemImporter);
+        $this->app->make(ImporterRegistry::class)->register(new RateImporter);
 
         Route::middleware('web')->group(__DIR__.'/routes/web.php');
     }

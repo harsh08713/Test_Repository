@@ -188,6 +188,25 @@ scheduler's job and do not depend on the app.
 **Times.** `2026-10-14T11:00:00+05:30` and `2026-10-14T05:30:00Z` are the same instant; `2026-10-14T11:00` (no offset) is
 company wall-clock time. Everything the API returns carries its offset.
 
+### Calls (a phone's call log)
+
+`POST /calls` (`phone_call.create`, `Idempotency-Key`) takes `calls` — up to 100 calls on the person's own phone: `direction`
+(`incoming|outgoing`), `outcome` (incoming `connected|missed|rejected`, outgoing `connected|not_answered|busy|rejected`), `phone`,
+`started_at`, `duration_seconds`, optional `channel` (`sim|whatsapp|other`), `device_call_id` (the phone's own id — a call sent again with
+it is answered `duplicate` and kept once), `lead_id`, `notes`. **Each call is answered on its own** (`created`, `duplicate` or `rejected`
+with `errors`) with HTTP 200, so one bad entry never loses the rest; the body as a whole is still refused (422 `validation_failed`)
+when it is not that shape. The rules are the screens' (`CallService`): see [calls.md](calls.md). Nothing reads a phone's call log by
+itself — an app on the phone has to send it (none is built yet), and a WhatsApp call is known only if that app reports it.
+
+### Deliveries (our delivery people's phones)
+
+`GET /shipments` lists the shipments the caller may see; for someone who only delivers (`shipment.deliver`), or with `mine=1`, the deliveries assigned to
+them that are still on the way, nearest promised date first. `GET /shipments/{id}` adds `events[]`, the journey. `POST /shipments/{id}/events`
+(`Idempotency-Key`) records one step — `dispatched`, `out_for_delivery`, `failed_attempt` (`remarks`: why), `delivered` (`received_by`); the office
+(`shipment.edit`) may also send `in_transit`, `returned`, `lost` — with optional `occurred_at`, `location`, and the phone's `latitude` / `longitude` /
+`accuracy_m`. A step never goes back, is never earlier than the last one, and a finished shipment answers 409 `state_conflict`; another person's delivery is
+a 404. The rules are the screens' (`ShipmentService`): see [deliveries.md](deliveries.md).
+
 ## 7. Reference data and syncing
 
 `GET /lookups/items|units|lead-sources|followup-outcomes|lost-reasons|branches|staff` and `/lookups/pin-codes/{pin}`, and

@@ -26,7 +26,7 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-end gap-3">
+            <x-filters :values="[$kind, $person]" id="breach-filters" align="end">
                 <div><label for="b-kind" class="block text-xs text-slate-500">Kind</label>
                     <select id="b-kind" wire:model.live="kind" class="input w-64"><option value="">All kinds</option>@foreach ($kinds as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div>
                 @if ($tab === 'log')
@@ -37,7 +37,7 @@
                     <div><label for="b-person" class="block text-xs text-slate-500">Person</label>
                         <select id="b-person" wire:model.live="person" class="input w-48"><option value="">Everyone</option>@foreach ($people as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></div>
                 @endif
-            </div>
+            </x-filters>
         </div>
         <div class="table-wrap">
             @if ($tab === 'log')

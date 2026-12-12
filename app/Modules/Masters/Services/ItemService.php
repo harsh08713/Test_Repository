@@ -117,7 +117,7 @@ final class ItemService
             'item.po_tolerance_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
             'item.hsn_code' => ['nullable', 'regex:/^\d{4}(\d{2}(\d{2})?)?$/'],
             'item.gst_rate' => ['nullable', 'numeric', function (string $attribute, mixed $value, \Closure $fail) {
-                $allowed = array_map(fn ($rate) => round((float) $rate, 2), (array) config('formezy.gst_rates'));
+                $allowed = array_map(fn ($rate) => round((float) $rate, 2), (array) config('zenvanta.gst_rates'));
 
                 if (! in_array(round((float) $value, 2), $allowed, true)) {
                     $fail('The GST rate must be one of: '.implode('%, ', array_map(fn ($r) => rtrim(rtrim(number_format($r, 2, '.', ''), '0'), '.'), $allowed)).'%.');

@@ -2,7 +2,7 @@
 
 Code: `app/Modules/Loss` (`SavingsService`, `SavingsMeasurement`, `SavingsMeasurementPolicy`, `LossFigures::actualFor()` / `financeVerifiedSavings()`),
 screens `/losses/savings` and `/losses/savings/{measurement}`, command `savings:check-recurrence` (daily 03:00, only while the scheduler runs).
-Origin: module 8 of the "Industrial ERP 2026" brief.
+Origin: module 8 of the "ZenVanta 2026" brief.
 
 ## What it answers
 

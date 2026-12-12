@@ -1,8 +1,9 @@
 {{-- Says so when the device is offline or a new version of the app is waiting. State comes from resources/js/pwa.js.
      A live region (aria-live) and deliberately NOT role="status": that role is what the page's own notices carry, and tests/Feature/NoticesTest.php
-     and the browser checks tell "this page said something" from "nothing said" by it. --}}
+     and the browser checks tell "this page said something" from "nothing said" by it.
+     `app-bars` (app.css) keeps the bars above the tabs at the bottom of a phone or tablet screen, and above the home bar where there are none. --}}
 <div x-data="pwaShell()" x-on:pwa-change.window="sync($event.detail)" aria-live="polite"
-     class="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+     class="app-bars pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4">
     <div x-show="! online" x-cloak data-pwa="offline"
          class="pointer-events-auto w-full max-w-md rounded-md bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
         <strong class="font-semibold">You are offline.</strong>

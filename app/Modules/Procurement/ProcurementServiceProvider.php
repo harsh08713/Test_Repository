@@ -3,11 +3,21 @@
 namespace App\Modules\Procurement;
 
 use App\Modules\Procurement\Console\PostGrnsCommand;
+use App\Modules\Procurement\Console\PostPurchaseReturnsCommand;
 use App\Modules\Procurement\Listeners\PostApprovedGrn;
+use App\Modules\Procurement\Listeners\PostApprovedPurchaseReturn;
 use App\Modules\Procurement\Models\Grn;
 use App\Modules\Procurement\Models\GrnItem;
 use App\Modules\Procurement\Models\PurchaseOrder;
 use App\Modules\Procurement\Models\PurchaseOrderItem;
+use App\Modules\Procurement\Models\PurchaseRequisition;
+use App\Modules\Procurement\Models\PurchaseRequisitionItem;
+use App\Modules\Procurement\Models\PurchaseReturn;
+use App\Modules\Procurement\Models\PurchaseReturnItem;
+use App\Modules\Procurement\Models\Rfq;
+use App\Modules\Procurement\Models\RfqItem;
+use App\Modules\Procurement\Models\RfqQuoteLine;
+use App\Modules\Procurement\Models\RfqSupplier;
 use App\Modules\Shared\Events\DocumentApproved;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -25,18 +35,28 @@ class ProcurementServiceProvider extends ServiceProvider
             'purchase_order_item' => PurchaseOrderItem::class,
             'grn' => Grn::class,
             'grn_item' => GrnItem::class,
+            'purchase_return' => PurchaseReturn::class,
+            'purchase_return_item' => PurchaseReturnItem::class,
+            'purchase_requisition' => PurchaseRequisition::class,
+            'purchase_requisition_item' => PurchaseRequisitionItem::class,
+            'rfq' => Rfq::class,
+            'rfq_item' => RfqItem::class,
+            'rfq_supplier' => RfqSupplier::class,
+            'rfq_quote_line' => RfqQuoteLine::class,
         ]);
 
-        // An approved goods receipt puts its accepted goods into stock (once).
+        // An approved goods receipt puts its accepted goods into stock (once); an approved purchase return takes its accepted goods out (once).
         Event::listen(DocumentApproved::class, PostApprovedGrn::class);
+        Event::listen(DocumentApproved::class, PostApprovedPurchaseReturn::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([PostGrnsCommand::class]);
+            $this->commands([PostGrnsCommand::class, PostPurchaseReturnsCommand::class]);
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
-            // The retry for an approval whose stock could not be posted at the time; the poster posts each receipt once however often it runs.
+            // The retries for an approval whose stock could not be posted at the time; each poster posts a document once however often it runs.
             $schedule->command('procurement:post-grns')->everyFifteenMinutes()->withoutOverlapping();
+            $schedule->command('procurement:post-returns')->everyFifteenMinutes()->withoutOverlapping();
         });
 
         Route::middleware('web')->group(__DIR__.'/routes/web.php');

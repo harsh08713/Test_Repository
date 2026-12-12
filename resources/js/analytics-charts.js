@@ -20,6 +20,10 @@ const ticks = { color: '#64748b', font: { size: 11 } };
 export function mountChart(canvas, spec) {
     const kind = spec.kind;
     const money$ = spec.money !== false;
+    const count = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 });
+    /** Money in short rupees, or a plain number when the chart is of counts or quantities (`money: false`). */
+    const show = (v) => (money$ ? money(v) : count.format(Number(v) || 0));
+    const whole = spec.integer ? { precision: 0 } : {};
     const tooltip = { callbacks: { label: (c) => ` ${c.dataset.label ? c.dataset.label + ': ' : ''}${money$ ? money(c.parsed.y ?? c.parsed.x ?? c.parsed) : c.formattedValue}` } };
 
     if (kind === 'donut') {
@@ -28,7 +32,7 @@ export function mountChart(canvas, spec) {
             data: { labels: spec.labels, datasets: [{ data: spec.values.map(Number), backgroundColor: spec.labels.map((_, i) => palette[i % palette.length]), borderWidth: 2, borderColor: '#fff' }] },
             options: {
                 cutout: '68%', maintainAspectRatio: false, animation: { duration: 400 },
-                plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${money(c.parsed)}` } } },
+                plugins: { legend: { display: spec.legend === true, position: 'bottom', labels: { boxWidth: 10, color: '#475569' } }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${show(c.parsed)}` } } },
                 onClick: (_e, els) => { if (els.length && spec.urls?.[els[0].index]) window.Livewire?.navigate ? window.Livewire.navigate(spec.urls[els[0].index]) : (location.href = spec.urls[els[0].index]); },
             },
         });
@@ -40,8 +44,8 @@ export function mountChart(canvas, spec) {
             data: { labels: spec.labels, datasets: [{ data: spec.values.map(Number), backgroundColor: spec.color || '#2563eb', borderRadius: 4, barThickness: 14 }] },
             options: {
                 indexAxis: 'y', maintainAspectRatio: false, animation: { duration: 400 },
-                plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${money(c.parsed.x)}` } } },
-                scales: { x: { grid, ticks: { ...ticks, callback: (v) => money(v) } }, y: { grid: { display: false }, ticks } },
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${show(c.parsed.x)}` } } },
+                scales: { x: { grid, beginAtZero: true, ticks: { ...ticks, ...whole, callback: (v) => show(v) } }, y: { grid: { display: false }, ticks } },
             },
         });
     }
@@ -57,7 +61,7 @@ export function mountChart(canvas, spec) {
         options: {
             maintainAspectRatio: false, animation: { duration: 400 }, interaction: { mode: 'index', intersect: false },
             plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, color: '#475569' } }, tooltip },
-            scales: { x: { grid: { display: false }, ticks }, y: { grid, ticks: { ...ticks, callback: (v) => money(v) } } },
+            scales: { x: { grid: { display: false }, ticks }, y: { grid, beginAtZero: true, ticks: { ...ticks, ...whole, callback: (v) => show(v) } } },
         },
     });
 }

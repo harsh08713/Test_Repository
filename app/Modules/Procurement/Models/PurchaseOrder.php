@@ -72,6 +72,11 @@ class PurchaseOrder extends TenantModel implements ApprovableDocument
         return route('procurement.orders.show', $this);
     }
 
+    public function approvalAmount(): ?string
+    {
+        return bcadd((string) $this->total_amount, '0', 2);
+    }
+
     public function approvalTitle(): string
     {
         return "Purchase order {$this->po_number} — {$this->supplier_name}";

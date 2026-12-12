@@ -36,7 +36,14 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-end gap-3">
+            <x-filters :values="[$show === 'mine' ? '' : $show, $state === 'live' ? '' : $state, $person, $priority]" id="task-filters" align="end">
+                <x-slot:primary>
+                    <div>
+                        <label for="t-q" class="block text-xs text-slate-500">Search</label>
+                        <input id="t-q" type="search" wire:model.live.debounce.300ms="search" placeholder="Title…" class="input w-48">
+                    </div>
+                </x-slot:primary>
+
                 <div>
                     <label for="t-show" class="block text-xs text-slate-500">Show</label>
                     <select id="t-show" wire:model.live="show" class="input w-52">
@@ -70,11 +77,7 @@
                         @foreach ($priorities as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach
                     </select>
                 </div>
-                <div>
-                    <label for="t-q" class="block text-xs text-slate-500">Search</label>
-                    <input id="t-q" type="search" wire:model.live.debounce.300ms="search" placeholder="Title…" class="input w-48">
-                </div>
-            </div>
+            </x-filters>
         </div>
 
         @if ($mode === 'list')

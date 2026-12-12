@@ -2,6 +2,8 @@
 
 namespace App\Modules\Sales\Services;
 
+use App\Modules\Inventory\Services\LabelCodes;
+use App\Modules\Sales\Models\GstDocument;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Shared\Models\Company;
@@ -24,9 +26,24 @@ final class SalesPdf
 
     public function invoice(SalesInvoice $invoice): string
     {
-        $invoice->load(['items.unit:id,code,name', 'location', 'placeOfSupply:id,name,gst_code', 'priceList:id,name', 'owner:id,name', 'order:id,so_number,order_date']);
+        return $this->render('sales.invoice-pdf', $this->invoiceData($invoice));
+    }
 
-        return $this->render('sales.invoice-pdf', ['doc' => $invoice, 'company' => Company::withoutGlobalScopes()->find($invoice->company_id), 'owner' => $invoice->owner]);
+    /**
+     * What the invoice PDF shows. An invoice with a registered e-invoice carries its IRN and acknowledgement, and — when the portal's signed QR code was recorded — that QR code, printed
+     * exactly as the portal gave it (drawn by `LabelCodes`, the one place a QR is made).
+     *
+     * @return array<string, mixed>
+     */
+    public function invoiceData(SalesInvoice $invoice): array
+    {
+        $invoice->load(['items.unit:id,code,name', 'location', 'placeOfSupply:id,name,gst_code', 'priceList:id,name', 'owner:id,name', 'order:id,so_number,order_date']);
+        $einvoice = GstDocument::query()->where('sales_invoice_id', $invoice->id)->where('kind', 'einvoice')->where('state', 'registered')->first();
+
+        return [
+            'doc' => $invoice, 'company' => Company::withoutGlobalScopes()->find($invoice->company_id), 'owner' => $invoice->owner,
+            'einvoice' => $einvoice, 'einvoiceQr' => $einvoice?->signed_qr !== null ? app(LabelCodes::class)->qrUri($einvoice->signed_qr) : null,
+        ];
     }
 
     public function orderFilename(SalesOrder $order): string

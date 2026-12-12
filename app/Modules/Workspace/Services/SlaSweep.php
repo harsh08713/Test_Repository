@@ -14,6 +14,7 @@ use App\Modules\Shared\Models\Approval;
 use App\Modules\Shared\Models\Scopes\Tenancy;
 use App\Modules\Shared\Support\Format;
 use App\Modules\Shared\Tenancy\TenantContext;
+use App\Modules\Support\Models\Ticket;
 use App\Modules\Workspace\Enums\SlaKind;
 use App\Modules\Workspace\Models\SlaBreach;
 use App\Modules\Workspace\Models\SlaClock;
@@ -57,8 +58,10 @@ final class SlaSweep
         $this->teamCache = [];
 
         return $this->tenant->withoutTenancy(function () use ($now) {
-            $started = $this->startLeadClocks($now) + $this->startFollowupClocks($now) + $this->startTaskClocks($now) + $this->startQuotationClocks($now) + $this->startApprovalClocks($now);
-            $settled = $this->settleLeadClocks($now) + $this->settleFollowupClocks($now) + $this->settleTaskClocks($now) + $this->settleQuotationClocks($now) + $this->settleApprovalClocks($now);
+            $started = $this->startLeadClocks($now) + $this->startFollowupClocks($now) + $this->startTaskClocks($now) + $this->startQuotationClocks($now) + $this->startApprovalClocks($now)
+                + $this->startTicketClocks($now);
+            $settled = $this->settleLeadClocks($now) + $this->settleFollowupClocks($now) + $this->settleTaskClocks($now) + $this->settleQuotationClocks($now) + $this->settleApprovalClocks($now)
+                + $this->settleTicketClocks($now);
             $started += $this->startLeadClocks($now);   // a handed-over lead has just had its old clock stopped: start the new one now
 
             return ['started' => $started, 'settled' => $settled, 'breached' => $this->noticeBreaches($now)];
@@ -177,6 +180,42 @@ final class SlaSweep
             }
 
             $this->open($policy, 'approval', (int) $level->getKey(), $owner, $from) && $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * A support ticket has two clocks: the first reply (from when it was raised, until a reply to the customer — or its resolution) and its resolution (from when it was raised, or opened
+     * again, until it is resolved). Narrowed by the owner's team and the ticket's priority.
+     */
+    private function startTicketClocks(Carbon $now): int
+    {
+        $count = 0;
+        $window = $now->copy()->subDays(self::START_WINDOW_DAYS);
+        $tickets = Ticket::withoutGlobalScopes(Tenancy::SCOPES)->whereIn('state', Ticket::LIVE)
+            ->where(fn ($q) => $q->where('created_at', '>=', $window)->orWhere('reopened_at', '>=', $window))
+            ->orderBy('id')->limit(self::BATCH)->get();
+
+        foreach ($tickets as $ticket) {
+            $companyId = (int) $ticket->company_id;
+            $owner = $ticket->owner_id === null ? null : (int) $ticket->owner_id;
+            $team = $owner === null ? null : $this->teamOf($owner, $companyId, $now);
+
+            if ($ticket->first_responded_at === null) {
+                $policy = $this->policies->find($companyId, SlaKind::TicketResponse, null, $team, $ticket->priority, $ticket->created_at);
+
+                if ($policy !== null && $this->noClockAt('ticket', (int) $ticket->getKey(), SlaKind::TicketResponse, $ticket->created_at)) {
+                    $this->open($policy, 'ticket', (int) $ticket->getKey(), $owner, $ticket->created_at) && $count++;
+                }
+            }
+
+            $from = $ticket->reopened_at ?? $ticket->created_at;
+            $policy = $this->policies->find($companyId, SlaKind::TicketResolution, null, $team, $ticket->priority, $ticket->created_at);
+
+            if ($policy !== null && $this->noClockAt('ticket', (int) $ticket->getKey(), SlaKind::TicketResolution, $from)) {
+                $this->open($policy, 'ticket', (int) $ticket->getKey(), $owner, $from) && $count++;
+            }
         }
 
         return $count;
@@ -328,6 +367,38 @@ final class SlaSweep
         return $count;
     }
 
+    private function settleTicketClocks(Carbon $now): int
+    {
+        $count = 0;
+
+        foreach ([SlaKind::TicketResponse, SlaKind::TicketResolution] as $kind) {
+            foreach ($this->running($kind) as $clock) {
+                $ticket = Ticket::withoutGlobalScopes(Tenancy::SCOPES)->withTrashed()->whereKey($clock->subject_id)->first();
+
+                if ($ticket === null || $ticket->trashed() || $ticket->state === 'cancelled') {
+                    $count += $this->stop($clock, 'stopped', 'cancelled', $now);
+
+                    continue;
+                }
+
+                // the fact, read from the ticket's own history: resolved after this clock started (even if it was opened again since)
+                $resolvedAt = DB::table('ticket_history')->where('ticket_id', $ticket->getKey())->where('event', 'state')->where('to_value', 'resolved')
+                    ->where('created_at', '>=', $clock->started_at)->min('created_at');
+                $answeredAt = $kind === SlaKind::TicketResponse ? ($ticket->first_responded_at ?? $resolvedAt) : $resolvedAt;
+
+                if ($answeredAt !== null) {
+                    $count += $this->meet($clock, Carbon::parse($answeredAt));
+                } elseif ($ticket->state === 'closed') {
+                    $count += $this->stop($clock, 'stopped', 'closed', $now);
+                } elseif (($ticket->owner_id === null ? null : (int) $ticket->owner_id) !== ($clock->owner_id === null ? null : (int) $clock->owner_id)) {
+                    SlaClock::withoutGlobalScopes(Tenancy::SCOPES)->whereKey($clock->getKey())->where('state', 'running')->update(['owner_id' => $ticket->owner_id]);
+                }
+            }
+        }
+
+        return $count;
+    }
+
     private function quotationOwner(Quotation $quotation): ?int
     {
         $owner = Lead::withoutGlobalScopes(Tenancy::SCOPES)->whereKey($quotation->lead_id)->value('assigned_to');
@@ -443,6 +514,12 @@ final class SlaSweep
             $quotation = Quotation::withoutGlobalScopes(Tenancy::SCOPES)->find($clock->subject_id);
 
             return $quotation === null ? null : ['label' => $quotation->quotation_number.' · '.$quotation->party_name, 'url' => route('sales.quotations.show', $quotation->getKey(), false)];
+        }
+
+        if ($clock->subject_type === 'ticket') {
+            $ticket = Ticket::withoutGlobalScopes(Tenancy::SCOPES)->find($clock->subject_id);
+
+            return $ticket === null ? null : ['label' => $ticket->ticket_number.' · '.$ticket->party_name.' · '.$ticket->subject, 'url' => route('support.tickets.show', $ticket->getKey(), false)];
         }
 
         if ($clock->subject_type === 'approval') {

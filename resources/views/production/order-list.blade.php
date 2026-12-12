@@ -14,7 +14,7 @@
         <div class="card-header flex flex-wrap items-center gap-3">
             <label for="po-q" class="sr-only">Search</label><input id="po-q" type="search" wire:model.live.debounce.400ms="search" placeholder="Number or item" class="input w-64" maxlength="80">
             <label for="po-st" class="sr-only">State</label>
-            <select id="po-st" wire:model.live="state" class="input w-44"><option value="">Every state</option>@foreach ($states as $k => $n)<option value="{{ $k }}">{{ $n }}</option>@endforeach</select>
+            <select id="po-st" wire:model.live="state" class="input w-44"><option value="">Every state</option><option value="late">Past the planned end</option>@foreach ($states as $k => $n)<option value="{{ $k }}">{{ $n }}</option>@endforeach</select>
         </div>
         <div class="table-wrap">
             <table class="data-table">

@@ -16,7 +16,7 @@
                 <div>
                     <label for="code" class="label">Company code</label>
                     <input id="code" type="text" wire:model="code" class="input uppercase" autocomplete="off" required>
-                    <p class="help">Short unique code, e.g. FEZ. Letters, digits, dot, dash.</p>
+                    <p class="help">Short unique code, e.g. ZEN. Letters, digits, dot, dash.</p>
                     @error('code') <p class="error">{{ $message }}</p> @enderror
                 </div>
                 <div>

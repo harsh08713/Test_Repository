@@ -66,10 +66,10 @@ beforeEach(function () {
     };
 });
 
-it('lists forty reports with unique keys, and says which baseline reports wait for later phases', function () {
+it('lists seventy-three reports with unique keys, and says which baseline reports wait for later phases', function () {
     $catalog = app(ReportCatalog::class);
 
-    expect($catalog->all())->toHaveCount(40)
+    expect($catalog->all())->toHaveCount(73)
         ->and(array_keys($catalog->all()))->toBe(array_values(array_unique(array_keys($catalog->all()))))
         ->and(collect($catalog->planned())->pluck('title')->all())->toBe(['AI scoring and recommendation activity']);
 

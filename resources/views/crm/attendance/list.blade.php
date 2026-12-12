@@ -6,7 +6,7 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
+            <x-filters :values="[$person, $branch, $decision]" id="attendance-filters">
                 <label for="a-from" class="text-sm text-slate-600">From</label>
                 <input id="a-from" type="date" wire:model.live="from" class="input w-40">
                 <label for="a-to" class="text-sm text-slate-600">to</label>
@@ -29,7 +29,7 @@
                     <option value="">Any decision</option>
                     @foreach ($decisions as $d)<option value="{{ $d->value }}">{{ $d->label() }}</option>@endforeach
                 </select>
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

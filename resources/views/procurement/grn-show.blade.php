@@ -17,6 +17,7 @@
             @can('inspection.create')@if ($grn->posted_at)<a href="{{ route('quality.inspections.create', ['grn' => $grn->id]) }}" wire:navigate class="btn-secondary">Inspect the goods</a>@endif @endcan
             @if ($canEdit)<a href="{{ route('procurement.grns.edit', $grn) }}" wire:navigate class="btn-primary">Edit</a>@endif
             @if ($canPost)<button type="button" wire:click="postNow" class="btn-secondary">Put into stock now</button>@endif
+            @if ($canReturn)<a href="{{ route('procurement.returns.create', $grn) }}" wire:navigate class="btn-secondary" data-testid="return-to-supplier">Return to supplier</a>@endif
         </div>
     </div>
 
@@ -48,7 +49,24 @@
         </div>
     </section>
 
+    @if ($returns->isNotEmpty())
+        <section class="card" aria-labelledby="s-returns" data-testid="grn-returns">
+            <div class="card-header"><h2 id="s-returns" class="text-sm font-semibold text-slate-900">Returned to the supplier</h2></div>
+            <ul class="divide-y divide-slate-100 text-sm">
+                @foreach ($returns as $r)
+                    <li wire:key="gr-{{ $r->id }}" class="flex flex-wrap items-center justify-between gap-2 px-5 py-2">
+                        <a href="{{ route('procurement.returns.show', $r->id) }}" wire:navigate class="font-mono text-xs text-brand-700 hover:underline">{{ $r->return_number }}</a>
+                        <span class="text-slate-600">{{ $r->return_date->format('d-m-Y') }}</span>
+                        <span class="tabular-nums">₹ {{ Format::number($r->total_value, 2) }}</span>
+                        <span class="badge {{ $r->approval_status->badge() }}">{{ $r->approval_status->label() }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <livewire:shared.approval-panel type="grn" :id="$grn->id" :key="'ap-'.$grn->id" />
+    <livewire:documents.panel type="grn" :id="$grn->id" :key="'docs-'.$grn->id" />
 
     @if ($history->isNotEmpty())
         <section class="card" aria-labelledby="s-hist">

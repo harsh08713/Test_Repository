@@ -31,6 +31,9 @@ final class LeadTransferService
 {
     public const MAX_PER_TRANSFER = 200;
 
+    /** What a pool-only hand-over says of a lead someone has already been given. */
+    public const ALREADY_TAKEN = 'has already been given to someone';
+
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly SalesScope $scope,
@@ -45,7 +48,7 @@ final class LeadTransferService
      *
      * @throws ValidationException keyed `leads`, `to_user_id` or `reason`
      */
-    public function transfer(array $leadIds, int $toUserId, string $reason, User $actor, bool $allowConverted = false): Collection
+    public function transfer(array $leadIds, int $toUserId, string $reason, User $actor, bool $allowConverted = false, bool $onlyFromPool = false): Collection
     {
         $reason = trim($reason);
         $ids = array_values(array_unique(array_map('intval', array_filter($leadIds, fn ($id) => is_numeric($id)))));
@@ -78,7 +81,7 @@ final class LeadTransferService
         $ownBranches = $this->tenant->accessibleLocationIdsFor($actor, (int) $this->tenant->activeCompanyId());
         $toTeam = $this->leads->teamOf($toUserId);
 
-        $moved = DB::transaction(function () use ($ids, $toUserId, $reason, $actor, $staff, $theirBranches, $ownBranches, $toTeam, $allowConverted) {
+        $moved = DB::transaction(function () use ($ids, $toUserId, $reason, $actor, $staff, $theirBranches, $ownBranches, $toTeam, $allowConverted, $onlyFromPool) {
             // The tenant scopes apply: a lead of another company or of a branch the person does not work in is "not found".
             $leads = Lead::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
             $problems = [];
@@ -89,6 +92,8 @@ final class LeadTransferService
 
             foreach ($leads as $lead) {
                 $problem = match (true) {
+                    // a rule hands out only what is still in the pool when it holds the lead's lock: a lead somebody took meanwhile stays theirs
+                    $onlyFromPool && $lead->assigned_to !== null => self::ALREADY_TAKEN,
                     $ownBranches !== null && ! in_array((int) $lead->location_id, $ownBranches, true) => 'is in a branch you do not work in',
                     ! $this->access->works($actor, $lead) => 'is not one of yours to hand over',
                     ! $lead->isOpen() => 'is '.strtolower($lead->stage->label()).', so it no longer changes hands',

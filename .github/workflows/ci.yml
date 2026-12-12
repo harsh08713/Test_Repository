@@ -15,7 +15,7 @@ jobs:
         image: mariadb:10.11
         env:
           MARIADB_ROOT_PASSWORD: root
-          MARIADB_DATABASE: industrial_crm_test
+          MARIADB_DATABASE: zenvanta_test
         ports:
           - 3306:3306
         options: >-
@@ -29,7 +29,7 @@ jobs:
       DB_CONNECTION: mysql
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
-      DB_DATABASE: industrial_crm_test
+      DB_DATABASE: zenvanta_test
       DB_USERNAME: root
       DB_PASSWORD: root
       CACHE_STORE: array
@@ -82,5 +82,5 @@ jobs:
 
       - name: The documentation matches the code
         run: |
-          php artisan formezy:docs
+          php artisan zenvanta:docs
           git diff --exit-code docs/permission-matrix.md docs/route-inventory.md

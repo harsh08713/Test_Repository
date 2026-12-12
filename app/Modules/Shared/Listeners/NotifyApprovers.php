@@ -4,6 +4,7 @@ namespace App\Modules\Shared\Listeners;
 
 use App\Modules\Shared\Events\ApprovalRequested;
 use App\Modules\Shared\Notifications\ApprovalRequestedNotification;
+use App\Modules\Shared\Services\ApprovalNoticeDigest;
 use App\Modules\Shared\Services\ApprovalService;
 use App\Modules\Shared\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Notification;
@@ -22,6 +23,14 @@ class NotifyApprovers
         $approvers = $this->tenant->withoutTenancy(fn () => $this->approvals->eligibleApprovers($event->approval));
 
         if ($approvers->isEmpty()) {
+            return;
+        }
+
+        // A batch being sent for approval (an import's records): one notice per approver at the end, not one per document.
+        $digest = app(ApprovalNoticeDigest::class);
+        if ($digest->collecting()) {
+            $digest->hold($approvers, (int) $event->approval->level);
+
             return;
         }
 

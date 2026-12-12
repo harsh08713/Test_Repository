@@ -195,7 +195,7 @@ final class RoutePlanService
     public function validate(array $input, ?RoutePlan $editing, User $actor, string $today): array
     {
         $data = $this->normalise($input);
-        $radius = (array) config('formezy.settings.geofence.radius_m');
+        $radius = (array) config('zenvanta.settings.geofence.radius_m');
         $minRadius = (int) ($radius['min'] ?? 50);
         $maxRadius = (int) ($radius['max'] ?? 5000);
 

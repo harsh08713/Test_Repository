@@ -2,6 +2,7 @@
 
 namespace App\Modules\CRM;
 
+use App\Modules\CRM\Console\AssignLeads;
 use App\Modules\CRM\Console\SendFollowupReminders;
 use App\Modules\CRM\Contracts\AchievementSource;
 use App\Modules\CRM\Imports\LeadImporter;
@@ -13,6 +14,7 @@ use App\Modules\CRM\Models\Followup;
 use App\Modules\CRM\Models\FollowupOutcome;
 use App\Modules\CRM\Models\GeofenceViolation;
 use App\Modules\CRM\Models\Lead;
+use App\Modules\CRM\Models\LeadAssignmentRule;
 use App\Modules\CRM\Models\LeadInterest;
 use App\Modules\CRM\Models\LeadSource;
 use App\Modules\CRM\Models\LeadStageEntry;
@@ -57,6 +59,7 @@ class CRMServiceProvider extends ServiceProvider
             'followup_outcome' => FollowupOutcome::class,
             'lost_reason' => LostReason::class,
             'lead' => Lead::class,
+            'lead_assignment_rule' => LeadAssignmentRule::class,
             'lead_interest' => LeadInterest::class,
             'lead_transfer' => LeadTransfer::class,
             'lead_stage_entry' => LeadStageEntry::class,
@@ -69,12 +72,14 @@ class CRMServiceProvider extends ServiceProvider
         $this->app->make(ImporterRegistry::class)->register(new LeadImporter);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendFollowupReminders::class]);
+            $this->commands([SendFollowupReminders::class, AssignLeads::class]);
         }
 
         // Follow-up reminders: every five minutes, never two runs at once (each reminder is also claimed atomically).
+        // Lead assignment rules: every minute, so a new lead reaches somebody quickly (each hand-over takes the rule's and the lead's row locks).
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('crm:followup-reminders')->everyFiveMinutes()->withoutOverlapping();
+            $schedule->command('crm:assign-leads')->everyMinute()->withoutOverlapping();
         });
 
         Route::middleware('web')->group(__DIR__.'/routes/web.php');

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: FormEzy ERP — mobile / integrations API
+  title: ZenVanta ERP — mobile / integrations API
   version: "1.0"
   description: |
     The REST API the field app (PWA or native) uses: sign in with a device token, see today's route plan, mark attendance,
@@ -28,6 +28,8 @@ tags:
   - name: Deals
   - name: Quotations
   - name: Follow-ups
+  - name: Calls
+  - name: Deliveries
   - name: Offline sync
   - name: Lookups
 
@@ -773,6 +775,109 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Validation" }
 
+  /calls:
+    post:
+      operationId: api.v1.calls.store
+      tags: [Calls]
+      summary: Send the calls on my phone (a call log), up to 100 at a time
+      description: |
+        Needs `phone_call.create` and an `Idempotency-Key`. Every call is the signed-in person's own. Each is answered on its own in `data[]`:
+        `created`, `duplicate` (this phone sent a call with the same `device_call_id` before — it is kept once) or `rejected` with `errors`
+        (field => messages: an outcome that does not fit the direction, a number that is not one, a time in the future or more than 90 days back,
+        a lead the person may not see). One rejected call never stops the rest; `meta` counts each kind. The number is kept as a 10-digit mobile
+        (or digits for anything else) and matched to the newest open lead with that mobile that the person may see; a call that **connected** with
+        a lead counts as contact (the lead's `last_contacted_at` moves forward, a New lead becomes Contacted). A time without an offset is company
+        wall-clock time. WhatsApp calls are kept only if the app reports them (`channel=whatsapp`); the server cannot see them itself.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }, { $ref: "#/components/parameters/CompanyId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [calls]
+              properties:
+                calls:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: "#/components/schemas/CallInput" }
+      responses:
+        "200": { description: "One result per call, in the order sent: `index`, `device_call_id`, `status` (created / duplicate / rejected), and `id`, `lead_id`, `phone` or `errors`" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /shipments:
+    get:
+      operationId: api.v1.shipments.index
+      tags: [Deliveries]
+      summary: Deliveries I may see — or, with `mine=1`, the ones assigned to me that are still on the way
+      description: |
+        Needs `shipment.view`, `shipment.view_all` or `shipment.deliver`. Someone who only delivers (`shipment.deliver`) always gets their own deliveries still on
+        the way, nearest promised date first; `mine=1` asks the same of anyone. Each shipment: number, status (booked, dispatched, in_transit, out_for_delivery,
+        failed_attempt, delivered, returned, lost, cancelled), the customer, contact and address, packages, the promised date, the carrier, its tracking number and
+        tracking page (`tracking_url`, null when the carrier has none) and `is_late`.
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PerPage" }
+        - { $ref: "#/components/parameters/CompanyId" }
+        - { name: mine, in: query, schema: { type: boolean } }
+      responses:
+        "200": { description: "A page of shipments" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /shipments/{shipment}:
+    parameters:
+      - { name: shipment, in: path, required: true, schema: { type: integer } }
+    get:
+      operationId: api.v1.shipments.show
+      tags: [Deliveries]
+      summary: One shipment and its journey
+      description: The shipment as in the list, with `events[]` (status, when, where, note, who received it, `source` screen or app, `has_position`). A shipment outside the caller's reach is a 404. The phone's position itself is never sent back.
+      parameters: [{ $ref: "#/components/parameters/CompanyId" }]
+      responses:
+        "200": { description: "The shipment" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /shipments/{shipment}/events:
+    parameters:
+      - { name: shipment, in: path, required: true, schema: { type: integer } }
+    post:
+      operationId: api.v1.shipments.events
+      tags: [Deliveries]
+      summary: Record a step of a delivery from the phone (picked up, on the way, could not deliver, delivered)
+      description: |
+        Needs an `Idempotency-Key`. Our delivery person (`shipment.deliver`) may record `dispatched`, `out_for_delivery`, `failed_attempt` (with `remarks`: why) and
+        `delivered` (with `received_by`) on a shipment assigned to them; the office (`shipment.edit`) may also record `in_transit`, `returned` and `lost`. A step is
+        never earlier than the last one, never in the future, and never goes back (a failed attempt and out for delivery may follow each other). `occurred_at`
+        defaults to now; a time without an offset is company wall-clock time. `latitude` / `longitude` (both or neither) and `accuracy_m` are the phone's position,
+        kept with the step. A finished shipment (delivered, returned, lost, cancelled) answers 409 `state_conflict`; a shipment outside the caller's reach 404.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }, { $ref: "#/components/parameters/CompanyId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [dispatched, in_transit, out_for_delivery, failed_attempt, delivered, returned, lost] }
+                occurred_at: { type: string, format: date-time }
+                location: { type: string, maxLength: 150 }
+                remarks: { type: string, maxLength: 300 }
+                received_by: { type: string, maxLength: 150 }
+                latitude: { type: number, minimum: -90, maximum: 90 }
+                longitude: { type: number, minimum: -180, maximum: 180 }
+                accuracy_m: { type: integer, minimum: 0, maximum: 100000 }
+      responses:
+        "201": { description: "The shipment, with its journey, after the step" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Validation" }
+
   /lookups/items:
     get:
       operationId: api.v1.lookups.items
@@ -1052,6 +1157,19 @@ components:
     FollowupType:
       type: string
       enum: [call, visit, email, whatsapp, meeting]
+    CallInput:
+      type: object
+      required: [direction, outcome, phone, started_at]
+      properties:
+        direction: { type: string, enum: [incoming, outgoing] }
+        outcome: { type: string, enum: [connected, missed, rejected, not_answered, busy], description: "incoming: connected, missed, rejected; outgoing: connected, not_answered, busy, rejected" }
+        channel: { type: string, enum: [sim, whatsapp, other], description: Default sim }
+        phone: { type: string, maxLength: 30, example: "+91 98250 12345" }
+        started_at: { type: string, format: date-time }
+        duration_seconds: { type: integer, minimum: 0, maximum: 43200, description: "Talk time; kept as 0 for a call that did not connect" }
+        device_call_id: { type: string, pattern: "^[A-Za-z0-9._:-]{1,80}$", description: "The phone's own id for the call: a call sent again with it is kept once" }
+        lead_id: { type: integer, description: "Optional: the lead the call was with (one the person may see); otherwise matched by the mobile number" }
+        notes: { type: string, maxLength: 1000 }
     LeadInput:
       type: object
       description: "Flat fields. `position` is required from someone who works in the field (POST). Ids of company, status, stage, number and approvals cannot be set."

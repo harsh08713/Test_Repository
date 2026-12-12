@@ -12,11 +12,15 @@
 
     <div class="card">
         <div class="card-header flex flex-wrap items-center gap-3">
-            <label for="nc-q" class="sr-only">Search</label><input id="nc-q" type="search" wire:model.live.debounce.400ms="search" placeholder="Number, item or batch" class="input w-64" maxlength="80">
+            <x-filters :values="[$state, $severity]" id="ncr-filters">
+            <x-slot:primary>
+                <label for="nc-q" class="sr-only">Search</label><input id="nc-q" type="search" wire:model.live.debounce.400ms="search" placeholder="Number, item or batch" class="input w-64" maxlength="80">
+            </x-slot:primary>
             <label for="nc-st" class="sr-only">State</label>
             <select id="nc-st" wire:model.live="state" class="input w-40"><option value="">Every state</option>@foreach ($states as $k => $n)<option value="{{ $k }}">{{ $n }}</option>@endforeach</select>
             <label for="nc-sv" class="sr-only">Severity</label>
             <select id="nc-sv" wire:model.live="severity" class="input w-40"><option value="">Every severity</option>@foreach ($severities as $k => $n)<option value="{{ $k }}">{{ $n }}</option>@endforeach</select>
+            </x-filters>
         </div>
         <div class="table-wrap">
             <table class="data-table">

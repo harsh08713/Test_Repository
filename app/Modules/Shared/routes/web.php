@@ -5,6 +5,7 @@ use App\Modules\Shared\Http\Controllers\ImportDownloadController;
 use App\Modules\Shared\Http\Controllers\LogoutController;
 use App\Modules\Shared\Http\Controllers\WebManifestController;
 use App\Modules\Shared\Http\Livewire\ApprovalInbox;
+use App\Modules\Shared\Http\Livewire\AppTabs;
 use App\Modules\Shared\Http\Livewire\Audit;
 use App\Modules\Shared\Http\Livewire\Auth\Login;
 use App\Modules\Shared\Http\Livewire\Dashboard;
@@ -30,6 +31,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', LogoutController::class)->name('logout');
     Route::post('/context', ContextController::class)->name('context.switch');
 
+    // the person's own tabs at the bottom of a phone or tablet screen (docs/pwa.md)
+    Route::livewire('/account/tabs', AppTabs::class)->name('account.tabs');
+
     Route::get('/imports/{importer}/template', [ImportDownloadController::class, 'template'])->name('imports.template');
     Route::get('/imports/{batch}/errors', [ImportDownloadController::class, 'errors'])->whereNumber('batch')->name('imports.errors');
 
@@ -45,6 +49,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/settings/number-series', Settings\NumberSeriesIndex::class)->name('number-series');
 
         Route::livewire('/audit-log', Audit\AuditLogList::class)->name('audit-log');
+        Route::livewire('/user-activity', Audit\UserActivityDashboard::class)->name('user-activity');
         Route::livewire('/health', SystemHealth::class)->name('health');
     });
 });

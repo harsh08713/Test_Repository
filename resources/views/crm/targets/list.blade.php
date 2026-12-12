@@ -16,14 +16,16 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="g-when" class="sr-only">Period</label>
-                <select id="g-when" wire:model.live="when" class="input w-40">
-                    <option value="current">Running now</option>
-                    <option value="upcoming">Coming up</option>
-                    <option value="past">Finished</option>
-                    <option value="">All periods</option>
-                </select>
+            <x-filters :values="[$when === 'current' ? '' : ($when === '' ? 'all' : $when), $person, $group, $branch, $status]" id="target-filters">
+                <x-slot:primary>
+                    <label for="g-when" class="sr-only">Period</label>
+                    <select id="g-when" wire:model.live="when" class="input w-40">
+                        <option value="current">Running now</option>
+                        <option value="upcoming">Coming up</option>
+                        <option value="past">Finished</option>
+                        <option value="">All periods</option>
+                    </select>
+                </x-slot:primary>
 
                 <label for="g-person" class="sr-only">Person</label>
                 <select id="g-person" wire:model.live="person" class="input w-52">
@@ -49,7 +51,7 @@
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                 </select>
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

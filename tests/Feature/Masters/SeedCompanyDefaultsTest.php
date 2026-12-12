@@ -80,7 +80,8 @@ it('is idempotent: running twice adds nothing the second time', function () {
 
     expect($first['states'])->toBe(36)->and($first['account_groups'])->toBeGreaterThan(20)
         ->and($first['lead_sources'])->toBe(9)->and($first['followup_outcomes'])->toBe(7)->and($first['lost_reasons'])->toBeGreaterThan(3)
-        ->and($second)->toBe(['states' => 0, 'units' => 0, 'account_groups' => 0, 'payment_methods' => 0, 'lead_sources' => 0, 'followup_outcomes' => 0, 'lost_reasons' => 0])
+        ->and($first['ticket_categories'])->toBe(7)->and($first['carriers'])->toBe(2)
+        ->and($second)->toBe(['states' => 0, 'units' => 0, 'account_groups' => 0, 'payment_methods' => 0, 'lead_sources' => 0, 'followup_outcomes' => 0, 'lost_reasons' => 0, 'ticket_categories' => 0, 'carriers' => 0])
         ->and([State::withoutGlobalScopes(Tenancy::SCOPES)->count(), Unit::withoutGlobalScopes(Tenancy::SCOPES)->count(), AccountGroup::withoutGlobalScopes(Tenancy::SCOPES)->count()])->toBe($counts);
 });
 

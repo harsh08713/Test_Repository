@@ -19,7 +19,7 @@ const key = (k, shift = false) => page.evaluate(`document.activeElement.dispatch
 const active = () => page.evaluate(`document.activeElement.tagName + '#' + document.activeElement.id`);
 
 try {
-    await page.signIn('manager@formezy.test');
+    await page.signIn('manager@zenvanta.test');
     await page.viewport(375, 800);
 
     for (const path of ['/crm/leads', '/sales/quotations', '/crm/followups']) {
@@ -36,7 +36,7 @@ try {
     }
 
     page = await browser.page(origin);   // a fresh context: the manager above stays signed in on the old one
-    await page.signIn('companyadmin@formezy.test');
+    await page.signIn('companyadmin@zenvanta.test');
     await page.viewport(1440, 900);
     await page.goto('/masters/departments', 900);
     await page.evaluate(`(() => { const b = [...document.querySelectorAll('main button')].find(x => x.textContent.trim() === 'Add'); b.setAttribute('data-add', ''); b.focus(); return true; })()`);

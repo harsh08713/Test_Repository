@@ -19,8 +19,7 @@ use App\Modules\Masters\Services\UomConverter;
 use App\Modules\Masters\Support\RateQuote;
 use App\Modules\Sales\Models\Quotation;
 use App\Modules\Sales\Models\QuotationItem;
-use App\Modules\Shared\Models\Company;
-use App\Modules\Shared\Models\Location;
+use App\Modules\Shared\Services\GstRegistrations;
 use App\Modules\Shared\Services\SettingsService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -55,6 +54,7 @@ final class QuotationPricer
         private readonly RateService $rates,
         private readonly TaxService $tax,
         private readonly SettingsService $settings,
+        private readonly GstRegistrations $registrations,
     ) {}
 
     // ---- what a new quotation starts with ---------------------------------------------------------------------------
@@ -275,9 +275,16 @@ final class QuotationPricer
             return null;
         }
 
-        $branch = Location::query()->find($locationId);
-        $company = Company::withoutGlobalScopes()->find($companyId);
-        $code = trim((string) ($branch?->state_code ?: $company?->state_code));
+        // which registration the branch supplies under (its own GSTIN, or the company's in that state)
+        $registration = $this->registrations->forBranch($locationId);
+
+        if ($registration['problem'] !== null) {
+            $v->errors()->add('quotation.place_of_supply_state_id', $registration['problem']);
+
+            return null;
+        }
+
+        $code = $registration['state_code'];
 
         try {
             $type = $this->tax->supplyType($code, $state->gst_code);
@@ -289,7 +296,7 @@ final class QuotationPricer
             return null;
         }
 
-        return ['type' => $type, 'supplier_code' => $code, 'supplier_gstin' => $company?->gstin];
+        return ['type' => $type, 'supplier_code' => $code, 'supplier_gstin' => $registration['gstin']];
     }
 
     private function priceList(\Illuminate\Validation\Validator $v, ?string $submitted): ?int

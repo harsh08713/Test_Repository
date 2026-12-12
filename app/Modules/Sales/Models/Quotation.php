@@ -156,6 +156,11 @@ class Quotation extends TenantModel implements ApprovableDocument
         return route('sales.quotations.show', $this);
     }
 
+    public function approvalAmount(): ?string
+    {
+        return bcadd((string) $this->grand_total, '0', 2);
+    }
+
     public function approvalTitle(): string
     {
         return "Quotation {$this->displayNumber()} — {$this->party_name}";

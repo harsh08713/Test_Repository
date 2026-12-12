@@ -3,7 +3,19 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Accounting\Models\Voucher;
+use App\Modules\Accounting\Services\BillBook;
+use App\Modules\Accounting\Services\FinancialYears;
+use App\Modules\Accounting\Services\PostingRules;
+use App\Modules\Accounting\Services\SalesPosting;
+use App\Modules\Accounting\Services\VoucherService;
 use App\Modules\Analytics\Services\KpiSnapshotService;
+use App\Modules\Calls\Models\CallCheck;
+use App\Modules\Calls\Models\PhoneCall;
+use App\Modules\Calls\Services\CallService;
+use App\Modules\Commission\Models\CommissionPlan;
+use App\Modules\Commission\Models\CommissionPlanVersion;
+use App\Modules\Commission\Services\CommissionPlanService;
 use App\Modules\CRM\Enums\DealStage;
 use App\Modules\CRM\Enums\LeadStage;
 use App\Modules\CRM\Exceptions\AttendanceRefused;
@@ -16,11 +28,15 @@ use App\Modules\CRM\Models\SalesTeam;
 use App\Modules\CRM\Services\AttendanceService;
 use App\Modules\CRM\Services\DealService;
 use App\Modules\CRM\Services\FollowupService;
+use App\Modules\CRM\Services\LeadAssigner;
 use App\Modules\CRM\Services\LeadService;
 use App\Modules\CRM\Services\LeadTransferService;
 use App\Modules\CRM\Services\RoutePlanService;
 use App\Modules\CRM\Services\SalesTeamService;
 use App\Modules\CRM\Services\TargetService;
+use App\Modules\Delivery\Models\Carrier;
+use App\Modules\Delivery\Models\Shipment;
+use App\Modules\Delivery\Services\ShipmentService;
 use App\Modules\Finance\Models\CostCenter;
 use App\Modules\Finance\Services\BudgetService;
 use App\Modules\HR\Models\AttendancePunch;
@@ -50,8 +66,14 @@ use App\Modules\Integrations\Models\IntegrationConnection;
 use App\Modules\Integrations\Providers\ProviderRegistry;
 use App\Modules\Integrations\Services\LeadApiLogStore;
 use App\Modules\Integrations\Services\LeadIntake;
+use App\Modules\Inventory\Exceptions\StockException;
+use App\Modules\Inventory\Models\StockCount;
+use App\Modules\Inventory\Models\StockCountLine;
 use App\Modules\Inventory\Models\StockMovement;
+use App\Modules\Inventory\Services\StockCountService;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\JobWork\Models\JobWorkOrder;
+use App\Modules\JobWork\Services\JobWorkService;
 use App\Modules\Loss\Models\LossIncident;
 use App\Modules\Loss\Services\CapaService;
 use App\Modules\Loss\Services\LossCalculationService;
@@ -91,9 +113,16 @@ use App\Modules\Masters\Services\ItemWorkflow;
 use App\Modules\Masters\Services\LedgerLookup;
 use App\Modules\Masters\Services\LedgerService;
 use App\Modules\Masters\Services\RateMaintenance;
+use App\Modules\Portal\Models\PortalUser;
+use App\Modules\Portal\Services\PortalAccountService;
+use App\Modules\Portal\Services\PortalLog;
+use App\Modules\Procurement\Models\Grn;
 use App\Modules\Procurement\Models\PurchaseOrder;
 use App\Modules\Procurement\Services\GrnService;
 use App\Modules\Procurement\Services\PurchaseOrderService;
+use App\Modules\Procurement\Services\PurchaseRequisitionService;
+use App\Modules\Procurement\Services\PurchaseReturnService;
+use App\Modules\Procurement\Services\RfqService;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Services\BomService;
 use App\Modules\Production\Services\ProductionOrderService;
@@ -103,6 +132,7 @@ use App\Modules\Quality\Services\InspectionPlanService;
 use App\Modules\Quality\Services\InspectionService;
 use App\Modules\Quality\Services\NonConformanceService;
 use App\Modules\Sales\Models\Quotation;
+use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Services\OrderPricer;
 use App\Modules\Sales\Services\QuotationPricer;
@@ -115,6 +145,9 @@ use App\Modules\Shared\Rules\Gstin;
 use App\Modules\Shared\Services\ApprovalService;
 use App\Modules\Shared\Services\SettingsService;
 use App\Modules\Shared\Tenancy\TenantContext;
+use App\Modules\Support\Models\Ticket;
+use App\Modules\Support\Models\TicketCategory;
+use App\Modules\Support\Services\TicketService;
 use App\Modules\Workspace\Models\Holiday;
 use App\Modules\Workspace\Models\SlaPolicy;
 use App\Modules\Workspace\Models\Task;
@@ -123,6 +156,7 @@ use App\Modules\Workspace\Services\TaskService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -134,12 +168,15 @@ use Illuminate\Support\Facades\DB;
  */
 class DemoCompanySeeder extends Seeder
 {
+    /** The fixed example holidays (sampleHrLeave); the workspace's "company holiday" example keeps clear of them. */
+    private const HOLIDAYS = [['2026-08-15', 'Independence Day'], ['2026-10-02', 'Gandhi Jayanti'], ['2026-10-20', 'Dussehra'], ['2026-11-08', 'Diwali'], ['2026-12-25', 'Christmas'], ['2027-01-26', 'Republic Day']];
+
     public function run(): void
     {
         // Fictitious identifiers; the GSTINs carry valid check characters so they pass the same validation as real ones.
-        $demo = $this->company('FEZ', 'FormEzy Demo Industries Pvt Ltd', [
+        $demo = $this->company('ZEN', 'ZenVanta Demo Industries Pvt Ltd', [
             'gstin' => '24AAACF1234A1ZL', 'pan' => 'AAACF1234A', 'state' => 'Gujarat', 'state_code' => '24',
-            'city' => 'Ahmedabad', 'pin_code' => '380001', 'email' => 'info@formezy.test', 'phone' => '079-40000000',
+            'city' => 'Ahmedabad', 'pin_code' => '380001', 'email' => 'info@zenvanta.test', 'phone' => '079-40000000',
         ]);
 
         $branches = [
@@ -170,27 +207,28 @@ class DemoCompanySeeder extends Seeder
 
         // [name, email, role, companies, branch codes (null = every branch)]
         $users = [
-            ['Super Admin', 'admin@formezy.test', User::SUPER_ADMIN_ROLE, [$demo, $other], null],
-            ['Charu Company Admin', 'companyadmin@formezy.test', 'Company Admin', [$demo], null],
-            ['Ravi Approver', 'approver@formezy.test', 'Approver', [$demo], null],
-            ['Pooja Purchase', 'purchase@formezy.test', 'Purchase User', [$demo], null],
-            ['Imran Inventory', 'inventory@formezy.test', 'Inventory User', [$demo], null],
-            ['Anita Accounts', 'accounts@formezy.test', 'Accounts User', [$demo], null],
-            ['Omkar Operations', 'operations@formezy.test', 'Operations User', [$demo], null],
-            ['Sandeep Sales Manager', 'manager@formezy.test', 'Sales Manager', [$demo], null],
-            ['Bhavin BDE', 'bde@formezy.test', 'BDE / Field Salesperson', [$demo], ['AHD']],
-            ['Chirag BDE', 'bde2@formezy.test', 'BDE / Field Salesperson', [$demo], ['MUM']],
-            ['Tanvi Telecaller', 'telecaller@formezy.test', 'Tele-caller', [$demo], ['AHD', 'SRT']],
-            ['Qasim Quality', 'quality@formezy.test', 'Quality/Loss Manager', [$demo], null],
-            ['Isha Investigator', 'investigator@formezy.test', 'Investigator', [$demo], null],
-            ['Farhan Finance', 'finance@formezy.test', 'Finance Controller', [$demo], null],
-            ['Meera Management', 'management@formezy.test', 'Management', [$demo], null],
-            ['Hema HR', 'hr@formezy.test', 'HR Manager', [$demo], null],
-            ['Pranav Production', 'production@formezy.test', 'Production Manager', [$demo], null],
-            ['Olivia Operator', 'operator@formezy.test', 'Production Operator', [$demo], ['AHD']],
-            ['Ishaan Inspector', 'inspector@formezy.test', 'Quality Inspector', [$demo], ['AHD']],
-            ['Mahesh Maintenance', 'maintenance@formezy.test', 'Maintenance Manager', [$demo], null],
-            ['Tarun Technician', 'technician@formezy.test', 'Maintenance Technician', [$demo], ['AHD']],
+            ['Super Admin', 'admin@zenvanta.test', User::SUPER_ADMIN_ROLE, [$demo, $other], null],
+            ['Charu Company Admin', 'companyadmin@zenvanta.test', 'Company Admin', [$demo], null],
+            ['Ravi Approver', 'approver@zenvanta.test', 'Approver', [$demo], null],
+            ['Pooja Purchase', 'purchase@zenvanta.test', 'Purchase User', [$demo], null],
+            ['Imran Inventory', 'inventory@zenvanta.test', 'Inventory User', [$demo], null],
+            ['Anita Accounts', 'accounts@zenvanta.test', 'Accounts User', [$demo], null],
+            ['Omkar Operations', 'operations@zenvanta.test', 'Operations User', [$demo], null],
+            ['Sandeep Sales Manager', 'manager@zenvanta.test', 'Sales Manager', [$demo], null],
+            ['Bhavin BDE', 'bde@zenvanta.test', 'BDE / Field Salesperson', [$demo], ['AHD']],
+            ['Chirag BDE', 'bde2@zenvanta.test', 'BDE / Field Salesperson', [$demo], ['MUM']],
+            ['Tanvi Telecaller', 'telecaller@zenvanta.test', 'Tele-caller', [$demo], ['AHD', 'SRT']],
+            ['Qasim Quality', 'quality@zenvanta.test', 'Quality/Loss Manager', [$demo], null],
+            ['Isha Investigator', 'investigator@zenvanta.test', 'Investigator', [$demo], null],
+            ['Farhan Finance', 'finance@zenvanta.test', 'Finance Controller', [$demo], null],
+            ['Meera Management', 'management@zenvanta.test', 'Management', [$demo], null],
+            ['Hema HR', 'hr@zenvanta.test', 'HR Manager', [$demo], null],
+            ['Pranav Production', 'production@zenvanta.test', 'Production Manager', [$demo], null],
+            ['Olivia Operator', 'operator@zenvanta.test', 'Production Operator', [$demo], ['AHD']],
+            ['Ishaan Inspector', 'inspector@zenvanta.test', 'Quality Inspector', [$demo], ['AHD']],
+            ['Mahesh Maintenance', 'maintenance@zenvanta.test', 'Maintenance Manager', [$demo], null],
+            ['Tarun Technician', 'technician@zenvanta.test', 'Maintenance Technician', [$demo], ['AHD']],
+            ['Deepak Delivery', 'driver@zenvanta.test', 'Delivery Staff', [$demo], ['AHD']],
         ];
 
         foreach ($users as [$name, $email, $role, $companies, $branchCodes]) {
@@ -236,6 +274,224 @@ class DemoCompanySeeder extends Seeder
         $this->sampleProduction($demo, $locations);
         $this->sampleQuality($demo, $locations);
         $this->sampleMaintenance($demo, $locations);
+        $this->sampleSupport($demo, $locations);
+        $this->sampleCommission($demo);
+        $this->samplePortal($demo, $locations);
+        $this->sampleJobWork($demo, $locations);
+        $this->sampleStockCounts($demo, $locations);
+        $this->sampleCalls($demo, $locations);
+        $this->sampleDeliveries($demo, $locations);
+        $this->sampleAccounts($demo, $locations);
+    }
+
+    /**
+     * Deliveries (DL1), through the real services: four carriers (couriers, a platform, a transporter — no tracking links: the company sets its carriers' real ones), and
+     * the demo invoice of Naroda Auto Components sent in three shipments — the urgent bolts by DTDC, delivered this morning and received at the gate; the rest of the
+     * bolts by Blue Dart, in transit at the Vadodara hub; the sheet on our own van, assigned to Deepak, who delivers it from his phone (the browser check does).
+     * Fictitious tracking numbers.
+     *
+     * @param  array<string, Location>  $locations
+     */
+    private function sampleDeliveries(Company $company, array $locations): void
+    {
+        if (Shipment::withoutGlobalScopes(Tenancy::SCOPES)->where('company_id', $company->id)->exists()) {
+            return;   // already seeded
+        }
+
+        $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
+        $dispatch = $user('operations@zenvanta.test');
+        $deepak = $user('driver@zenvanta.test');
+
+        app(TenantContext::class)->withCompany($company->id, function () use ($dispatch, $deepak) {
+            $invoice = SalesInvoice::query()->where('status', SalesInvoice::ISSUED)->orderBy('id')->first();
+
+            if ($invoice === null) {
+                return;   // nothing invoiced in this demo
+            }
+
+            $carrier = function (string $code, string $name, string $kind): Carrier {
+                $c = Carrier::query()->firstOrNew(['code' => $code]);
+                $c->fill(['name' => $name, 'kind' => $kind])->save();
+
+                return $c;
+            };
+            $dtdc = $carrier('DTDC', 'DTDC Express', 'courier');
+            $bluedart = $carrier('BLUEDART', 'Blue Dart', 'courier');
+            $carrier('SHIPROCKET', 'Shiprocket (platform)', 'platform');
+            $carrier('VRL', 'VRL Logistics', 'transporter');
+            $van = Carrier::query()->where('code', 'OWN')->firstOrFail();
+
+            $shipments = app(ShipmentService::class);
+            $today = now()->startOfDay();
+            // "this morning" must be in the past whatever the hour the demo is seeded: before 10:30 the whole morning moves back by the difference
+            $early = max(0, $today->copy()->setTime(10, 30)->getTimestamp() - now()->getTimestamp());
+            $morning = fn (int $hour, int $minute) => $today->copy()->setTime($hour, $minute)->subSeconds($early);
+            $base = $shipments->defaultsFor($invoice);
+            $base = [...$base, 'address_line1' => $base['address_line1'] ?: 'Plot 22, Naroda GIDC', 'city' => $base['city'] ?: 'Ahmedabad', 'pin_code' => $base['pin_code'] ?: '382330',
+                'contact_name' => $base['contact_name'] ?: 'Stores, Naroda Auto Components', 'contact_phone' => $base['contact_phone'] ?: '9000000401'];
+            $book = fn (array $over) => $shipments->create($invoice, [...$base, 'promised_by' => $today->copy()->addDay()->toDateString(), ...$over], $dispatch);
+            $step = fn ($s, string $status, $at, array $over = [], $by = null) => $shipments->track($s->fresh(), ['status' => $status, 'occurred_at' => $at->format('Y-m-d H:i'), ...$over], $by ?? $dispatch);
+
+            // 1. the urgent part, by DTDC: delivered this morning
+            $urgent = $this->at($today->copy()->subDay()->setTime(11, 0), fn () => $book(['carrier_id' => (string) $dtdc->id, 'tracking_number' => 'D70012345678', 'packages' => '2', 'weight_kg' => '48',
+                'freight_amount' => '640', 'promised_by' => $today->toDateString(), 'remarks' => 'Urgent: 1,000 bolts for the customer’s Monday line']));
+            $this->at($today->copy()->subDay()->setTime(16, 30), fn () => $step($urgent, 'dispatched', $today->copy()->subDay()->setTime(16, 15), ['location' => 'Ahmedabad (Naroda) branch']));
+            $this->at($morning(8, 30), fn () => $step($urgent, 'out_for_delivery', $morning(8, 10), ['location' => 'DTDC Naroda']));
+            $this->at($morning(10, 15), fn () => $step($urgent, 'delivered', $morning(10, 5), ['location' => 'Customer’s gate', 'received_by' => 'Security, Naroda Auto Components']));
+
+            // 2. the rest of the bolts, by Blue Dart: in transit
+            $rest = $this->at($today->copy()->subDay()->setTime(11, 30), fn () => $book(['carrier_id' => (string) $bluedart->id, 'tracking_number' => '80123456781', 'packages' => '6', 'weight_kg' => '215',
+                'freight_amount' => '2150', 'promised_by' => $today->copy()->addDays(2)->toDateString()]));
+            $this->at($today->copy()->subDay()->setTime(18, 0), fn () => $step($rest, 'dispatched', $today->copy()->subDay()->setTime(17, 40), ['location' => 'Ahmedabad hub']));
+            $this->at($morning(7, 50), fn () => $step($rest, 'in_transit', $morning(7, 45), ['location' => 'Vadodara hub']));
+
+            // 3. the sheet, on our own van with Deepak: booked, for him to deliver
+            $this->at($morning(9, 0), fn () => $book(['carrier_id' => (string) $van->id, 'vehicle_number' => 'GJ01AB4321', 'driver_user_id' => (string) $deepak->id,
+                'driver_phone' => '9824000111', 'packages' => '1', 'weight_kg' => '350', 'remarks' => 'Sheet bundle on a pallet: needs the forklift at the customer']));
+        });
+    }
+
+    /**
+     * Calls (CL1), through the real services: an inside-sales team for the tele-caller, a five-point call checklist, a week of calls on the tele-caller's and the
+     * salespeople's phones (some typed in, some "from the phone"), two missed calls still to call back and one got through to, a recording (a two-second silent
+     * WAV made here) on one call, two reviews by the manager, and an assignment rule that hands Ahmedabad's new marketplace and website leads to Bhavin and Tanvi
+     * in turn. Fictitious numbers (98765 000xx are not leads).
+     *
+     * @param  array<string, Location>  $locations
+     */
+    private function sampleCalls(Company $company, array $locations): void
+    {
+        $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
+        $manager = $user('manager@zenvanta.test');
+        $tanvi = $user('telecaller@zenvanta.test');
+        $bhavin = $user('bde@zenvanta.test');
+        $chirag = $user('bde2@zenvanta.test');
+
+        app(TenantContext::class)->withCompany($company->id, function () use ($manager, $tanvi, $bhavin, $chirag, $locations) {
+            if (PhoneCall::query()->exists()) {
+                return;
+            }
+
+            $teams = app(SalesTeamService::class);
+            if (! SalesTeam::query()->where('code', 'INSIDE')->exists()) {
+                $inside = $teams->saveTeam(null, ['team' => ['code' => 'INSIDE', 'name' => 'Inside sales (calls)', 'manager_user_id' => (string) $manager->id, 'status' => 'active']], $manager);
+                $teams->addMember($inside, $tanvi->id, now()->subMonths(2)->startOfMonth()->toDateString(), $manager);
+            }
+
+            foreach ([['GREET', 'Greeted, said who is calling and why', 1], ['NEED', 'Found out what the customer needs (quantities, when, budget)', 3], ['PRODUCT', 'Explained the right product and price clearly', 2],
+                ['OBJECTION', 'Handled the customer’s doubts without arguing', 2], ['NEXT', 'Agreed the next step and a date', 3]] as $i => [$code, $name, $weight]) {
+                CallCheck::query()->create(['code' => $code, 'name' => $name, 'weight' => $weight, 'sort_order' => ($i + 1) * 10, 'status' => 'active']);
+            }
+
+            $calls = app(CallService::class);
+            $today = now()->startOfDay();
+            // "today" is so many minutes ago, so the demo never has a call in the future, whatever time it is seeded
+            $at = fn (int $daysAgo, string $time) => $daysAgo === 0
+                ? now()->subMinutes((int) $time)->format('Y-m-d H:i:s')
+                : $today->copy()->subDays($daysAgo)->setTimeFromTimeString($time)->format('Y-m-d H:i:s');
+            $log = fn (User $who, int $daysAgo, string $time, string $direction, string $outcome, string $phone, int $seconds = 0, string $source = 'manual', string $notes = '') => $calls->log(['direction' => $direction, 'outcome' => $outcome, 'phone' => $phone, 'started_at' => $at($daysAgo, $time), 'duration_seconds' => $seconds,
+                'notes' => $notes, 'device_call_id' => $source === 'device' ? 'demo-'.$who->id.'-'.$daysAgo.'-'.str_replace(':', '', $time) : ''], $who, $source)['call'];
+            // (for today, $time is minutes ago)
+
+            // a calling week for Tanvi: rounds of outgoing calls to numbers that are not leads yet
+            $outcomes = [['connected', 185], ['not_answered', 0], ['connected', 95], ['busy', 0], ['connected', 260], ['connected', 40]];
+            foreach ([4, 3, 2, 1] as $day) {
+                foreach (['10:00', '10:25', '11:10', '12:35', '15:05', '16:40'] as $n => $time) {
+                    [$outcome, $seconds] = $outcomes[($n + $day) % count($outcomes)];
+                    $log($tanvi, $day, $time, 'outgoing', $outcome, '98765000'.str_pad((string) ($day * 10 + $n), 2, '0', STR_PAD_LEFT), $seconds, $day <= 2 ? 'device' : 'manual');
+                }
+            }
+
+            // her own lead: rung three days ago (in a meeting), missed his call back yesterday evening, got through this morning
+            $log($tanvi, 3, '14:02', 'outgoing', 'connected', '9000000104', 45, 'manual', 'In a meeting, asked to be rung again');
+            $log($tanvi, 1, '17:20', 'incoming', 'missed', '9000000104', 0, 'device');
+            $krishna = $log($tanvi, 0, '60', 'outgoing', 'connected', '9000000104', 220, 'device', 'Wants a price for M8 and M10 bolts');
+            // still to call back: an unknown number earlier today, a rejected call two days ago
+            $log($tanvi, 0, '90', 'incoming', 'missed', '9876500091', 0, 'device');
+            $log($tanvi, 2, '18:05', 'incoming', 'rejected', '9876500092', 0, 'device');
+            // the call she was asked to make for Bhavin's lead
+            $log($tanvi, 0, '30', 'outgoing', 'connected', '9000000101', 135, 'manual', 'Mehul confirmed tomorrow 11:00 for the visit');
+
+            // Bhavin's calls on his leads, and Chirag's in Mumbai
+            $shreeji = $log($bhavin, 5, '11:18', 'outgoing', 'connected', '9000000101', 260, 'manual', 'Monthly volumes: about 40 boxes');
+            $log($bhavin, 1, '16:05', 'outgoing', 'not_answered', '9000000103', 0, 'device');
+            $mahavir = $log($bhavin, 0, '45', 'outgoing', 'connected', '9000000102', 365, 'device', 'Sent the dealer price list on WhatsApp');
+            $log($bhavin, 0, '20', 'incoming', 'connected', '9876500093', 150, 'device');
+            $log($chirag, 2, '16:55', 'outgoing', 'connected', '9000000105', 130, 'manual');
+            $log($chirag, 1, '16:18', 'outgoing', 'connected', '9000000107', 450, 'manual', 'Quotation for 10,000 pieces wanted');
+
+            // a recording on Bhavin's call (two seconds of silence: a real file, played by the page)
+            $wav = tempnam(sys_get_temp_dir(), 'call');
+            $samples = str_repeat("\0\0", 16000);
+            file_put_contents($wav, 'RIFF'.pack('V', 36 + strlen($samples)).'WAVEfmt '.pack('VvvVVvv', 16, 1, 1, 8000, 16000, 2, 16).'data'.pack('V', strlen($samples)).$samples);
+            $calls->addRecording($mahavir, new UploadedFile($wav, 'Mahavir Steel - price list call.wav', 'audio/wav', null, true), $bhavin);
+            @unlink($wav);
+
+            // the manager reviews two calls against the checklist
+            $rate = fn (array $ratings) => CallCheck::query()->pluck('id', 'code')->mapWithKeys(fn ($id, $code) => [$id => $ratings[$code] ?? 'yes'])->all();
+            $calls->review($shreeji, $rate(['PRODUCT' => 'partly', 'OBJECTION' => 'na']), 'Good discovery. Name a date for the sample visit before ending the call.', $manager);
+            $calls->review($krishna, $rate(['NEED' => 'partly', 'NEXT' => 'no']), 'Ask for quantities and fix when you will send the price.', $manager);
+
+            // Ahmedabad's new marketplace and website leads go to Bhavin and Tanvi in turn
+            $sources = LeadSource::query()->whereIn('code', ['INDIAMART', 'JUSTDIAL', 'WEBSITE'])->pluck('id')->map(fn ($id) => (string) $id)->all();
+            app(LeadAssigner::class)->save(null, ['name' => 'Ahmedabad marketplace and website leads', 'location_id' => (string) $locations['AHD']->id, 'method' => 'round_robin',
+                'member_ids' => [(string) $bhavin->id, (string) $tanvi->id], 'source_ids' => $sources, 'priority' => '10', 'skip_on_leave' => true, 'status' => 'active'], $manager);
+        });
+    }
+
+    /**
+     * Stock counts (I1), through the real service at Ahmedabad: a count of the HDPE's item group, counted by the store (2 kg of HDPE short), approved by Accounts and
+     * posted to stock; and a blind cycle count still being counted, part of it done. Fictitious figures.
+     *
+     * @param  array<string, Location>  $locations
+     */
+    private function sampleStockCounts(Company $company, array $locations): void
+    {
+        $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
+        $store = $user('inventory@zenvanta.test');
+        $accounts = $user('accounts@zenvanta.test');
+
+        app(TenantContext::class)->withCompany($company->id, function () use ($locations, $store, $accounts) {
+            if (StockCount::query()->exists()) {
+                return;
+            }
+
+            $hdpe = app(ItemLookup::class)->search('HDPE', 1)->first();
+
+            if ($hdpe === null) {
+                return;
+            }
+
+            $counts = app(StockCountService::class);
+            $count = fn (StockCount $c, ?callable $short = null, ?int $only = null) => StockCountLine::query()->where('stock_count_id', $c->id)->orderBy('item_name')->orderBy('id')
+                ->when($only !== null, fn ($q) => $q->limit((int) $only))->get()
+                ->each(fn (StockCountLine $l) => $counts->record($c->fresh(), $l->id, $short !== null ? $short($l) : (string) $l->book_quantity, $store));
+
+            Auth::setUser($store);
+
+            try {
+                $group = $counts->create(['location_id' => (string) $locations['AHD']->id, 'count_date' => today()->toDateString(), 'scope' => 'group',
+                    'item_group_id' => (string) $hdpe->item_group_id, 'blind' => true, 'remarks' => 'Monthly count of the raw material store'], $store)['count'];
+            } catch (StockException) {
+                return;   // nothing of that group in stock on this database
+            }
+
+            $count($group, fn (StockCountLine $l) => (int) $l->item_id === (int) $hdpe->id ? bcsub((string) $l->book_quantity, '2', 3) : (string) $l->book_quantity);
+            $counts->finishCounting($group->fresh(), $store);
+            app(ApprovalService::class)->submit($group->fresh(), $store);
+            Auth::setUser($accounts);
+            app(ApprovalService::class)->approve($group->fresh(), $accounts, 'Shortage accepted: bags torn in the monsoon');
+
+            Auth::setUser($store);
+
+            try {
+                $cycle = $counts->create(['location_id' => (string) $locations['AHD']->id, 'count_date' => today()->toDateString(), 'scope' => 'cycle', 'cycle_days' => '90', 'max_items' => '10',
+                    'blind' => true, 'remarks' => 'Weekly cycle count'], $store)['count'];
+                $count($cycle, null, 1);
+            } catch (StockException) {
+                // everything with stock was just counted: no cycle to show
+            }
+        });
     }
 
     /**
@@ -246,7 +502,7 @@ class DemoCompanySeeder extends Seeder
      */
     private function sampleHr(Company $company, array $locations): void
     {
-        $hr = User::query()->where('email', 'hr@formezy.test')->firstOrFail();
+        $hr = User::query()->where('email', 'hr@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($hr, $locations) {
             if (Employee::query()->exists()) {
@@ -283,7 +539,7 @@ class DemoCompanySeeder extends Seeder
                 $made[$who] = $employee;
             }
 
-            $service->addContact($made['bde@formezy.test'], ['name' => 'Kiran Bhatt', 'relationship' => 'Father', 'mobile' => '9000000201', 'is_primary' => true], $hr);
+            $service->addContact($made['bde@zenvanta.test'], ['name' => 'Kiran Bhatt', 'relationship' => 'Father', 'mobile' => '9000000201', 'is_primary' => true], $hr);
             $service->recordNotice($made['Rohan Desai'], now()->addDays(20)->toDateString(), 'Moving to another city', $hr);
 
             $left = $made['Kavita Menon'];
@@ -299,7 +555,7 @@ class DemoCompanySeeder extends Seeder
      */
     private function sampleHrLeave(Company $company): void
     {
-        $hr = User::query()->where('email', 'hr@formezy.test')->firstOrFail();
+        $hr = User::query()->where('email', 'hr@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($hr) {
             if (LeaveType::query()->exists()) {
@@ -319,7 +575,7 @@ class DemoCompanySeeder extends Seeder
 
             (new Shift(['code' => 'DAY', 'name' => 'Day shift', 'start_time' => '09:30', 'end_time' => '18:30', 'grace_minutes' => 15, 'full_day_minutes' => 480, 'half_day_minutes' => 240, 'is_default' => true]))->save();
 
-            foreach ([['2026-08-15', 'Independence Day'], ['2026-10-02', 'Gandhi Jayanti'], ['2026-10-20', 'Dussehra'], ['2026-11-08', 'Diwali'], ['2026-12-25', 'Christmas'], ['2027-01-26', 'Republic Day']] as [$date, $name]) {
+            foreach (self::HOLIDAYS as [$date, $name]) {
                 Holiday::query()->create(['holiday_date' => $date, 'name' => $name]);
             }
 
@@ -352,23 +608,23 @@ class DemoCompanySeeder extends Seeder
             };
 
             $past = $working($today->subDays(9));
-            $request = $as('bde@formezy.test', fn () => $leave->apply($file('bde@formezy.test'), $type('CL'), $past, $working(CarbonImmutable::parse($past)->addDay()), null, 'Cousin’s wedding', $by('bde@formezy.test')));
-            $as('manager@formezy.test', fn () => $leave->approve($request, $by('manager@formezy.test'), 'Enjoy the wedding'));
+            $request = $as('bde@zenvanta.test', fn () => $leave->apply($file('bde@zenvanta.test'), $type('CL'), $past, $working(CarbonImmutable::parse($past)->addDay()), null, 'Cousin’s wedding', $by('bde@zenvanta.test')));
+            $as('manager@zenvanta.test', fn () => $leave->approve($request, $by('manager@zenvanta.test'), 'Enjoy the wedding'));
 
             $soon = $working($today->addDays(6));
-            $as('bde@formezy.test', fn () => $leave->apply($file('bde@formezy.test'), $type('CL'), $soon, $soon, null, 'Bank work', $by('bde@formezy.test')));
+            $as('bde@zenvanta.test', fn () => $leave->apply($file('bde@zenvanta.test'), $type('CL'), $soon, $soon, null, 'Bank work', $by('bde@zenvanta.test')));
 
             $sick = $working($today->subDays(3));
-            $sickRequest = $as('telecaller@formezy.test', fn () => $leave->apply($file('telecaller@formezy.test'), $type('SL'), $sick, $sick, null, 'Fever', $by('telecaller@formezy.test')));
-            $as('manager@formezy.test', fn () => $leave->approve($sickRequest, $by('manager@formezy.test')));
+            $sickRequest = $as('telecaller@zenvanta.test', fn () => $leave->apply($file('telecaller@zenvanta.test'), $type('SL'), $sick, $sick, null, 'Fever', $by('telecaller@zenvanta.test')));
+            $as('manager@zenvanta.test', fn () => $leave->approve($sickRequest, $by('manager@zenvanta.test')));
 
             $half = $working($today->addDays(2));
-            $halfRequest = $as('accounts@formezy.test', fn () => $leave->apply($file('accounts@formezy.test'), $type('CL'), $half, $half, 'second', 'Bank visit', $by('accounts@formezy.test')));
-            $as('hr@formezy.test', fn () => $leave->approve($halfRequest, $by('hr@formezy.test')));
+            $halfRequest = $as('accounts@zenvanta.test', fn () => $leave->apply($file('accounts@zenvanta.test'), $type('CL'), $half, $half, 'second', 'Bank visit', $by('accounts@zenvanta.test')));
+            $as('hr@zenvanta.test', fn () => $leave->approve($halfRequest, $by('hr@zenvanta.test')));
 
             $long = $working($today->addDays(12));
-            $turnedDown = $as('investigator@formezy.test', fn () => $leave->apply($file('investigator@formezy.test'), $type('PL'), $long, $working(CarbonImmutable::parse($long)->addDays(3)), null, 'Family trip', $by('investigator@formezy.test')));
-            $as('quality@formezy.test', fn () => $leave->reject($turnedDown, $by('quality@formezy.test'), 'An audit is due that week: please ask for the week after.'));
+            $turnedDown = $as('investigator@zenvanta.test', fn () => $leave->apply($file('investigator@zenvanta.test'), $type('PL'), $long, $working(CarbonImmutable::parse($long)->addDays(3)), null, 'Family trip', $by('investigator@zenvanta.test')));
+            $as('quality@zenvanta.test', fn () => $leave->reject($turnedDown, $by('quality@zenvanta.test'), 'An audit is due that week: please ask for the week after.'));
 
             // two weeks of punches for everyone who has a login, then the day-close
             Auth::setUser($hr);
@@ -409,7 +665,7 @@ class DemoCompanySeeder extends Seeder
     /** A standard onboarding and exit list, started for the people on probation and the one serving notice (examples, not a policy). */
     private function sampleHrChecklists(Company $company): void
     {
-        $hr = User::query()->where('email', 'hr@formezy.test')->firstOrFail();
+        $hr = User::query()->where('email', 'hr@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($hr) {
             if (ChecklistTemplateItem::query()->exists()) {
@@ -447,10 +703,10 @@ class DemoCompanySeeder extends Seeder
      */
     private function sampleMaintenance(Company $company, array $locations): void
     {
-        $manager = User::query()->where('email', 'maintenance@formezy.test')->firstOrFail();
-        $technician = User::query()->where('email', 'technician@formezy.test')->firstOrFail();
-        $inventory = User::query()->where('email', 'inventory@formezy.test')->firstOrFail();
-        $production = User::query()->where('email', 'production@formezy.test')->firstOrFail();
+        $manager = User::query()->where('email', 'maintenance@zenvanta.test')->firstOrFail();
+        $technician = User::query()->where('email', 'technician@zenvanta.test')->firstOrFail();
+        $inventory = User::query()->where('email', 'inventory@zenvanta.test')->firstOrFail();
+        $production = User::query()->where('email', 'production@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($manager, $technician, $inventory, $production, $locations) {
             if (Asset::query()->exists()) {
@@ -506,6 +762,234 @@ class DemoCompanySeeder extends Seeder
     }
 
     /**
+     * Commission (C1), through the real service: a published scheme from the start of the financial year — 1 % on everything. No run: a period is calculated once it has ended. Fictitious.
+     */
+    private function sampleCommission(Company $company): void
+    {
+        $accounts = User::query()->where('email', 'accounts@zenvanta.test')->firstOrFail();
+
+        app(TenantContext::class)->withCompany($company->id, function () use ($accounts) {
+            if (CommissionPlan::query()->exists()) {
+                return;
+            }
+
+            Auth::setUser($accounts);
+            $plans = app(CommissionPlanService::class);
+            $plan = $plans->create(['code' => 'SALES', 'name' => 'Sales commission'], $accounts);
+            $draft = CommissionPlanVersion::query()->where('commission_plan_id', $plan->id)->firstOrFail();
+            $year = now()->month >= 4 ? now()->year : now()->year - 1;
+            $plans->save($draft, ['effective_from' => $year.'-04-01', 'effective_to' => '', 'returns' => 'deduct', 'notes' => 'Example scheme: 1 % of the taxable value of every sale, returns taken back.',
+                'rules' => [['user_id' => '', 'sales_team_id' => '', 'item_group_id' => '', 'rate_percent' => '1']]], $accounts);
+            $plans->publish($draft->fresh(), $accounts);
+        });
+    }
+
+    /**
+     * Support tickets (T1), through the real service: two service levels (a first reply within 4 working hours, a high-priority ticket resolved within a day), a complaint the tele-caller took and
+     * answered (with an internal note from the salesperson), a query waiting in the queue, and a warranty claim Operations resolved. Fictitious.
+     *
+     * @param  array<string, Location>  $locations
+     */
+    private function sampleSupport(Company $company, array $locations): void
+    {
+        $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
+        $tanvi = $user('telecaller@zenvanta.test');
+        $bhavin = $user('bde@zenvanta.test');
+        $omkar = $user('operations@zenvanta.test');
+
+        app(TenantContext::class)->withCompany($company->id, function () use ($tanvi, $bhavin, $omkar, $locations) {
+            if (Ticket::query()->exists()) {
+                return;
+            }
+
+            $today = now()->startOfDay();
+
+            foreach ([['Support ticket: first reply within 4 working hours', 'ticket_response', 240, true, null], ['Urgent or high ticket: resolved within a day', 'ticket_resolution', 1440, false, 'high']] as [$name, $kind, $minutes, $hours, $priority]) {
+                $policy = new SlaPolicy;
+                $policy->fill(['name' => $name, 'kind' => $kind, 'target_minutes' => $minutes, 'business_hours' => $hours, 'priority' => $priority, 'escalate_to_manager' => true])->save();
+                $policy->forceFill(['created_at' => $today->copy()->subDays(30)])->saveQuietly();
+            }
+
+            $customers = app(LedgerLookup::class)->search(LedgerType::Customer, '', 2)->values();
+            $category = fn (string $code) => (string) TicketCategory::query()->where('code', $code)->value('id');
+            $tickets = app(TicketService::class);
+            $raise = function (User $by, array $input) use ($tickets, $locations, $customers) {
+                Auth::setUser($by);
+
+                return $tickets->create(['location_id' => (string) $locations['AHD']->id, 'customer_ledger_id' => (string) $customers[0]->id, 'priority' => '', ...$input], $by);
+            };
+
+            // a complaint raised yesterday morning, taken and answered by the desk; the salesperson adds what they know
+            $complaint = $this->at($today->copy()->subDay()->setTime(10, 15), fn () => $raise($tanvi, ['category_id' => $category('COMPLAINT'), 'subject' => 'Gearbox noisy after installation',
+                'description' => 'The maintenance head called: the gearbox on line 2 has been noisy since it was installed last week.', 'contact_name' => 'Mr. Mehta']));
+            $this->at($today->copy()->subDay()->setTime(10, 40), function () use ($tickets, $complaint, $tanvi, $bhavin) {
+                $taken = $tickets->take($complaint, $tanvi);
+                $tickets->move($taken, 'in_progress', null, $tanvi);
+                $tickets->reply($taken->fresh(), 'Our engineer will visit tomorrow at 11 to check the gearbox alignment.', 'customer', $tanvi);
+                Auth::setUser($bhavin);
+                $tickets->reply($taken->fresh(), 'They had a similar noise on the old unit in March — it was the coupling.', 'internal', $bhavin);
+            });
+
+            // a query from the field, waiting in the queue
+            $raise($bhavin, ['category_id' => $category('QUERY'), 'subject' => 'Copy of the test certificate', 'description' => 'The customer’s auditor wants the test certificate of the last batch.']);
+
+            // a warranty claim resolved last week
+            $claim = $this->at($today->copy()->subDays(6)->setTime(14, 0), fn () => $raise($omkar, ['category_id' => $category('WARRANTY'), 'subject' => 'Motor bearing failed within warranty',
+                'description' => 'The drive motor bearing failed after three months.', 'customer_ledger_id' => (string) ($customers->get(1) ?? $customers[0])->id]));
+            $this->at($today->copy()->subDays(5)->setTime(12, 0), function () use ($tickets, $claim, $omkar) {
+                Auth::setUser($omkar);
+                $taken = $tickets->take($claim, $omkar);
+                $tickets->reply($taken->fresh(), 'Replacement bearing dispatched; fitted free under warranty.', 'customer', $omkar);
+                $tickets->resolve($taken->fresh(), 'Bearing replaced under warranty; motor running normally.', $omkar);
+            });
+
+            app(SlaSweep::class)->run();
+        });
+    }
+
+    /**
+     * The customer portal (brief §6.8): switched on for the demo company with customers allowed to answer quotations; Shree Ganesh Engineering's
+     * buyer has an **active** account (`buyer@customer.zenvanta.test`, password `password` like the staff demo accounts — set here, as the seeder sets
+     * those) and their accounts clerk an invitation still out; the approved quotation of their inquiry is sent so that one waits for an answer, and the
+     * buyer raised a ticket from the portal. Fictitious.
+     *
+     * @param  array<string, Location>  $locations
+     */
+    private function samplePortal(Company $company, array $locations): void
+    {
+        $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
+        $manager = $user('manager@zenvanta.test');
+        $bhavin = $user('bde@zenvanta.test');
+        $settings = app(SettingsService::class);
+
+        app(TenantContext::class)->withCompany($company->id, function () use ($company, $locations, $manager, $bhavin, $settings) {
+            if (PortalUser::query()->forCompany($company->id)->exists()) {
+                return;
+            }
+
+            $settings->set('portal.enabled', true, $company->id);
+            $settings->set('portal.quotation_answers', true, $company->id);
+
+            $customer = Ledger::query()->where('name', 'Shree Ganesh Engineering Pvt Ltd')->firstOrFail();
+            $log = app(PortalLog::class);
+
+            // the buyer: invited ten days ago, account opened the next day (the demo password is set here, as for the staff demo accounts)
+            $buyer = new PortalUser;
+            $buyer->forceFill([
+                'company_id' => $company->id, 'customer_ledger_id' => $customer->id, 'location_id' => $locations['AHD']->id, 'name' => 'Ravi Shah', 'email' => 'buyer@customer.zenvanta.test',
+                'mobile' => '9825011122', 'password' => 'password', 'state' => 'active', 'invited_at' => now()->subDays(10), 'invited_by' => $manager->id, 'activated_at' => now()->subDays(9),
+            ])->save();
+            $this->at(now()->subDays(10), fn () => $log->record($buyer, 'invited', $customer, "Invited for {$customer->name}", $manager));
+            $this->at(now()->subDays(9), fn () => $log->record($buyer, 'activated'));
+
+            // the accounts clerk: invited through the real service (the e-mail goes to the configured mailer)
+            Auth::setUser($manager);
+            app(PortalAccountService::class)->invite([
+                'customer_ledger_id' => (string) $customer->id, 'location_id' => (string) $locations['AHD']->id, 'name' => 'Meena Joshi', 'email' => 'accounts@customer.zenvanta.test', 'mobile' => '',
+            ], $manager);
+
+            // a quotation waits for the buyer's answer: a new enquiry for sheets, qualified, converted with the customer, approved, quoted, approved and sent
+            // (its own deal — the inquiry the browser checks convert stays qualified, and the Patel revision stays ready to send)
+            $approver = User::query()->where('email', 'approver@zenvanta.test')->firstOrFail();
+            $sheet = app(ItemLookup::class)->search('Steel Sheet', 1)->first();
+
+            if ($sheet !== null) {
+                Auth::setUser($bhavin);
+                $at = fn (int $daysAgo, string $time): CarbonInterface => now()->startOfDay()->subDays($daysAgo)->setTimeFromTimeString($time);
+                $leads = app(LeadService::class);
+                $deals = app(DealService::class);
+                $approvals = app(ApprovalService::class);
+                $quotations = app(QuotationService::class);
+
+                $lead = $this->at($at(3, '10:00'), fn () => $leads->create([
+                    'lead' => ['location_id' => (string) $locations['AHD']->id, 'lead_source_id' => (string) LeadSource::query()->where('code', 'REFERENCE')->value('id'), 'name' => 'Shree Ganesh – sheet requirement',
+                        'mobile' => '9825011123', 'contact_person' => 'Ravi Shah'],
+                    'interests' => [['id' => '', 'item_id' => (string) $sheet->id, 'description' => '', 'quantity' => '40', 'unit_id' => '', 'expected_rate' => '']],
+                ], $bhavin));
+                $lead = $this->at($at(3, '10:30'), fn () => $leads->changeStage($lead, LeadStage::Qualified, $bhavin, 'Requirement confirmed by the buyer'));
+                $deal = $this->at($at(3, '11:00'), fn () => $deals->convert($lead, [
+                    'deal' => ['customer_ledger_id' => (string) $customer->id, 'expected_close_date' => now()->addDays(14)->toDateString(), 'probability' => '', 'remarks' => ''],
+                    'items' => array_map(fn (array $row) => [
+                        'id' => '', 'lead_interest_id' => (string) $row['lead_interest_id'], 'item_id' => (string) $row['item_id'], 'unit_id' => (string) $row['unit_id'],
+                        'quantity' => (string) ($row['quantity'] ?? '1'), 'expected_rate' => '5',
+                    ], $deals->linesFromLead($lead)),
+                ], $bhavin));
+                $this->at($at(3, '11:30'), fn () => $approvals->submit($deal, $bhavin));
+                $this->at($at(3, '14:00'), fn () => $approvals->approve($deal->fresh(), $approver, 'Regular customer'));
+
+                $deal = $deal->fresh();
+                $quotation = $this->at($at(0, '08:30'), fn () => $quotations->create($deal, [
+                    'quotation' => [...app(QuotationPricer::class)->defaults($lead->fresh(), $deal), 'place_of_supply_state_id' => (string) State::query()->where('gst_code', '24')->value('id'),
+                        'bill_line1' => 'Plot 7, Naroda GIDC', 'bill_city' => 'Ahmedabad', 'bill_pin_code' => '382330', 'reprice' => ''],
+                    'items' => array_map(fn (array $row) => [
+                        'id' => '', 'deal_item_id' => (string) ($row['deal_item_id'] ?? ''), 'lead_interest_id' => (string) ($row['lead_interest_id'] ?? ''), 'item_id' => (string) $row['item_id'],
+                        'unit_id' => (string) $row['unit_id'], 'quantity' => (string) ($row['quantity'] ?? '1'), 'discount_percent' => '0', 'rate_override' => '', 'override_reason' => '',
+                    ], $quotations->startingLines($lead->fresh(), $deal)),
+                ], $bhavin));
+                $this->at($at(0, '08:40'), fn () => $approvals->submit($quotation, $bhavin));
+                $this->at($at(0, '08:50'), fn () => $approvals->approve($quotation->fresh(), $approver, 'Standard rates'));
+                $this->at($at(0, '09:00'), fn () => $quotations->send($quotation->fresh(), ['channel' => 'manual'], $bhavin));
+            }
+
+            // the buyer raised a ticket from the portal this morning
+            $category = TicketCategory::query()->where('code', 'QUERY')->first();
+
+            if ($category !== null) {
+                Auth::forgetUser();
+                $ticket = $this->at(now()->startOfDay()->setTime(9, 20), fn () => app(TicketService::class)->raiseForCustomer([
+                    'category_id' => (string) $category->id, 'subject' => 'Test certificate for the last delivery', 'description' => 'Our quality team needs the test certificate of the bolts delivered last week.',
+                ], $buyer));
+                $this->at(now()->startOfDay()->setTime(9, 20), fn () => $log->record($buyer, 'ticket_raised', $ticket, $ticket->ticket_number.': '.$ticket->subject));
+            }
+        });
+    }
+
+    /**
+     * Job work (J1) and its ITC-04 working, through the real service: bolt blanks forged out of house by Precision Forgings — 80 kg of steel sheet sent on two
+     * challans (50 kg twenty days ago, 30 kg eight days ago, at 0.08 kg a bolt), 600 forged bolts received back two days ago on the forger's own challan with
+     * 1 kg lost, the rest still out. Fictitious.
+     *
+     * @param  array<string, Location>  $locations
+     */
+    private function sampleJobWork(Company $company, array $locations): void
+    {
+        $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
+        $manager = $user('production@zenvanta.test');
+        $store = $user('inventory@zenvanta.test');
+
+        app(TenantContext::class)->withCompany($company->id, function () use ($locations, $manager, $store) {
+            if (JobWorkOrder::query()->exists()) {
+                return;
+            }
+
+            $lookup = app(ItemLookup::class);
+            $bolt = $lookup->search('Hex Bolt', 1)->first();
+            $steel = $lookup->search('Mild Steel Sheet', 1)->first();
+            $forger = Ledger::query()->where('name', 'Precision Forgings')->first();
+
+            if ($bolt === null || $steel === null || $forger === null) {
+                return;
+            }
+
+            $service = app(JobWorkService::class);
+            $at = fn (int $daysAgo, string $time): CarbonInterface => now()->startOfDay()->subDays($daysAgo)->setTimeFromTimeString($time);
+
+            Auth::setUser($manager);
+            $order = $this->at($at(20, '10:00'), fn () => $service->create([
+                'location_id' => (string) $locations['AHD']->id, 'supplier_ledger_id' => (string) $forger->id, 'process' => 'Cold forging of bolt blanks', 'output_item_id' => (string) $bolt->id,
+                'expected_quantity' => '1000', 'rate' => '0.40', 'order_date' => $at(20, '10:00')->toDateString(), 'expected_date' => '', 'remarks' => 'Out-of-house forging while our press is serviced',
+                'lines' => [['item_id' => (string) $steel->id, 'planned_quantity' => '80']],
+            ], $manager));
+            $line = $order->lines()->firstOrFail()->id;
+
+            Auth::setUser($store);
+            $this->at($at(20, '15:00'), fn () => $service->dispatch($order->fresh(), [$line => ['quantity' => '50']], 'demo-jw-send-1', $store));
+            $this->at($at(8, '11:00'), fn () => $service->dispatch($order->fresh(), [$line => ['quantity' => '30']], 'demo-jw-send-2', $store));
+            $this->at($at(2, '16:00'), fn () => $service->receive($order->fresh(), ['good_quantity' => '600', 'document_no' => 'PF/112', 'wasted' => [$line => '1']], 'demo-jw-recv-1', $store));
+        });
+    }
+
+    /**
      * Quality (Q1), through the real services: a final-inspection plan for the demo bolt (made by the Quality Manager, approved by the Approver); three inspections at Ahmedabad — one
      * accepted, one rejected (which raised a non-conformance report, then decided) and one still in progress — and a minor report raised by hand. Fictitious readings.
      *
@@ -513,9 +997,9 @@ class DemoCompanySeeder extends Seeder
      */
     private function sampleQuality(Company $company, array $locations): void
     {
-        $manager = User::query()->where('email', 'quality@formezy.test')->firstOrFail();
-        $inspector = User::query()->where('email', 'inspector@formezy.test')->firstOrFail();
-        $approver = User::query()->where('email', 'approver@formezy.test')->firstOrFail();
+        $manager = User::query()->where('email', 'quality@zenvanta.test')->firstOrFail();
+        $inspector = User::query()->where('email', 'inspector@zenvanta.test')->firstOrFail();
+        $approver = User::query()->where('email', 'approver@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($manager, $inspector, $approver, $locations) {
             if (InspectionPlan::query()->exists()) {
@@ -575,10 +1059,10 @@ class DemoCompanySeeder extends Seeder
      */
     private function sampleProduction(Company $company, array $locations): void
     {
-        $manager = User::query()->where('email', 'production@formezy.test')->firstOrFail();
-        $operator = User::query()->where('email', 'operator@formezy.test')->firstOrFail();
-        $approver = User::query()->where('email', 'approver@formezy.test')->firstOrFail();
-        $inventory = User::query()->where('email', 'inventory@formezy.test')->firstOrFail();
+        $manager = User::query()->where('email', 'production@zenvanta.test')->firstOrFail();
+        $operator = User::query()->where('email', 'operator@zenvanta.test')->firstOrFail();
+        $approver = User::query()->where('email', 'approver@zenvanta.test')->firstOrFail();
+        $inventory = User::query()->where('email', 'inventory@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($manager, $operator, $approver, $inventory, $locations) {
             if (Bom::query()->exists()) {
@@ -640,7 +1124,7 @@ class DemoCompanySeeder extends Seeder
 
                 return $step();
             };
-            $hr = $by('hr@formezy.test');
+            $hr = $by('hr@zenvanta.test');
             $recruitment = app(RecruitmentService::class);
             $performance = app(PerformanceService::class);
             $training = app(TrainingService::class);
@@ -654,9 +1138,9 @@ class DemoCompanySeeder extends Seeder
             $bde = (string) Designation::query()->where('code', 'BDE')->value('id');
             $exe = (string) Designation::query()->where('code', 'EXE')->value('id');
 
-            $openings = $as('hr@formezy.test', function () use ($recruitment, $hr, $location, $sales, $accounts, $bde, $exe, $employee) {
+            $openings = $as('hr@zenvanta.test', function () use ($recruitment, $hr, $location, $sales, $accounts, $bde, $exe, $employee) {
                 $open = $recruitment->saveOpening(['code' => 'JOB-0001', 'title' => 'Business Development Executive', 'location_id' => $location, 'department_id' => $sales, 'designation_id' => $bde,
-                    'hiring_manager_id' => (string) $employee('manager@formezy.test')->id, 'positions' => '2', 'description' => 'Field sales for industrial customers in Ahmedabad and Surat.'], $hr);
+                    'hiring_manager_id' => (string) $employee('manager@zenvanta.test')->id, 'positions' => '2', 'description' => 'Field sales for industrial customers in Ahmedabad and Surat.'], $hr);
                 $recruitment->openOpening($open, $hr);
 
                 $draft = $recruitment->saveOpening(['code' => 'JOB-0002', 'title' => 'Accounts Executive', 'location_id' => $location, 'department_id' => $accounts, 'designation_id' => $exe, 'positions' => '1'], $hr);
@@ -673,22 +1157,22 @@ class DemoCompanySeeder extends Seeder
                 ['Kavya Iyer', '9000000301', 'referral', 'Sunrise Fasteners', '3.5'], ['Manav Trivedi', '9000000302', 'portal', 'Alpha Steel', '2'], ['Pallavi Rao', '9000000303', 'portal', null, '1'],
                 ['Rajan Bhatt', '9000000304', 'agency', 'Metro Polymers', '5'], ['Sneha Joshi', '9000000305', 'walk_in', null, '0.5'],
             ];
-            $applications = $as('hr@formezy.test', fn () => array_map(fn (array $p) => $recruitment->apply(
+            $applications = $as('hr@zenvanta.test', fn () => array_map(fn (array $p) => $recruitment->apply(
                 $recruitment->saveCandidate(['name' => $p[0], 'mobile' => $p[1], 'email' => strtolower(str_replace(' ', '.', $p[0])).'@mail.test', 'source' => $p[2], 'current_employer' => (string) $p[3], 'experience_years' => $p[4]], $hr),
                 $open, $hr), $people));
 
             // Pallavi: screening. Manav: interview booked for the week ahead with the manager. Rajan: interviewed, recommended, offer waiting. Sneha: rejected.
-            $as('hr@formezy.test', fn () => $recruitment->moveStage($applications[2], 'screening', null, $hr));
-            $as('hr@formezy.test', fn () => $recruitment->scheduleInterview($applications[1], $today->addDays(3)->setTime(11, 0)->format('Y-m-d\TH:i'), 'in_person', $by('manager@formezy.test')->id, $hr));
+            $as('hr@zenvanta.test', fn () => $recruitment->moveStage($applications[2], 'screening', null, $hr));
+            $as('hr@zenvanta.test', fn () => $recruitment->scheduleInterview($applications[1], $today->addDays(3)->setTime(11, 0)->format('Y-m-d\TH:i'), 'in_person', $by('manager@zenvanta.test')->id, $hr));
             $past = $today->subDays(4)->setTime(15, 0);
-            $this->at($past->subDay(), fn () => $as('hr@formezy.test', fn () => $recruitment->scheduleInterview($applications[3], $past->format('Y-m-d\TH:i'), 'video', $by('manager@formezy.test')->id, $hr)));
+            $this->at($past->subDay(), fn () => $as('hr@zenvanta.test', fn () => $recruitment->scheduleInterview($applications[3], $past->format('Y-m-d\TH:i'), 'video', $by('manager@zenvanta.test')->id, $hr)));
             $interview = Interview::query()->where('application_id', $applications[3]->id)->firstOrFail();
-            $this->at($past->addHour(), fn () => $as('manager@formezy.test', fn () => $recruitment->recordFeedback($interview, 4, 'hire', 'Clear on pricing and follow-up discipline; has handled industrial buyers before.', $by('manager@formezy.test'))));
-            $as('hr@formezy.test', fn () => $recruitment->makeOffer($applications[3]->fresh(), null, $today->addDays(21)->toDateString(), 'Subject to reference check.', $hr));
-            $as('hr@formezy.test', fn () => $recruitment->moveStage($applications[4], 'rejected', 'Not enough experience for field sales.', $hr));
+            $this->at($past->addHour(), fn () => $as('manager@zenvanta.test', fn () => $recruitment->recordFeedback($interview, 4, 'hire', 'Clear on pricing and follow-up discipline; has handled industrial buyers before.', $by('manager@zenvanta.test'))));
+            $as('hr@zenvanta.test', fn () => $recruitment->makeOffer($applications[3]->fresh(), null, $today->addDays(21)->toDateString(), 'Subject to reference check.', $hr));
+            $as('hr@zenvanta.test', fn () => $recruitment->moveStage($applications[4], 'rejected', 'Not enough experience for field sales.', $hr));
 
             // ---- performance
-            $cycle = $as('hr@formezy.test', function () use ($performance, $hr) {
+            $cycle = $as('hr@zenvanta.test', function () use ($performance, $hr) {
                 $year = CarbonImmutable::today()->month >= 4 ? CarbonImmutable::today()->year : CarbonImmutable::today()->year - 1;
                 $cycle = $performance->saveCycle(['code' => 'FY'.$year, 'name' => 'Annual review FY'.$year.'-'.substr((string) ($year + 1), 2), 'period_start' => $year.'-04-01', 'period_end' => ($year + 1).'-03-31'], $hr);
                 $performance->openCycle($cycle, $hr);
@@ -696,32 +1180,32 @@ class DemoCompanySeeder extends Seeder
                 return $cycle->fresh();
             });
 
-            $manager = $by('manager@formezy.test');
-            foreach ([['bde@formezy.test', [['Win 12 new industrial accounts', 60, 70], ['Keep follow-ups on time', 40, 90]]], ['telecaller@formezy.test', [['Make 40 qualified calls a day', 100, 55]]]] as [$email, $goals]) {
+            $manager = $by('manager@zenvanta.test');
+            foreach ([['bde@zenvanta.test', [['Win 12 new industrial accounts', 60, 70], ['Keep follow-ups on time', 40, 90]]], ['telecaller@zenvanta.test', [['Make 40 qualified calls a day', 100, 55]]]] as [$email, $goals]) {
                 foreach ($goals as [$title, $weight, $progress]) {
-                    $goal = $as('manager@formezy.test', fn () => $performance->saveGoal($employee($email), $cycle, ['title' => $title, 'weight' => (string) $weight], $manager));
+                    $goal = $as('manager@zenvanta.test', fn () => $performance->saveGoal($employee($email), $cycle, ['title' => $title, 'weight' => (string) $weight], $manager));
                     $as($email, fn () => $performance->setProgress($goal, $progress, $by($email)));
                 }
             }
 
             $reviewOf = fn (string $email) => PerformanceReview::query()->where('employee_id', $employee($email)->id)->where('review_cycle_id', $cycle->id)->firstOrFail();
-            $as('bde@formezy.test', fn () => $performance->selfReview($reviewOf('bde@formezy.test'), 4, 'I opened nine new accounts and kept every follow-up date.', $by('bde@formezy.test')));
-            $as('manager@formezy.test', fn () => $performance->managerReview($reviewOf('bde@formezy.test'), 4, 'Strong first half; the pipeline is healthy and follow-ups are on time.', $manager));
-            $as('investigator@formezy.test', fn () => $performance->selfReview($reviewOf('investigator@formezy.test'), 3, 'Closed my incident reviews on time; the root-cause notes could be sharper.', $by('investigator@formezy.test')));
+            $as('bde@zenvanta.test', fn () => $performance->selfReview($reviewOf('bde@zenvanta.test'), 4, 'I opened nine new accounts and kept every follow-up date.', $by('bde@zenvanta.test')));
+            $as('manager@zenvanta.test', fn () => $performance->managerReview($reviewOf('bde@zenvanta.test'), 4, 'Strong first half; the pipeline is healthy and follow-ups are on time.', $manager));
+            $as('investigator@zenvanta.test', fn () => $performance->selfReview($reviewOf('investigator@zenvanta.test'), 3, 'Closed my incident reviews on time; the root-cause notes could be sharper.', $by('investigator@zenvanta.test')));
 
             // ---- training
-            $program = $this->at($today->subDays(25), fn () => $as('hr@formezy.test', function () use ($training, $hr, $today, $employee) {
+            $program = $this->at($today->subDays(25), fn () => $as('hr@zenvanta.test', function () use ($training, $hr, $today, $employee) {
                 $program = $training->saveProgram(['code' => 'TR-001', 'title' => 'Product knowledge: fasteners and steel', 'trainer' => 'Dr. S. Mehta', 'mode' => 'in_person', 'venue' => 'Head office training room',
                     'starts_on' => $today->subDays(20)->toDateString(), 'ends_on' => $today->subDays(19)->toDateString(), 'capacity' => '12'], $hr);
 
-                foreach (['bde@formezy.test', 'bde2@formezy.test', 'telecaller@formezy.test', 'purchase@formezy.test'] as $email) {
+                foreach (['bde@zenvanta.test', 'bde2@zenvanta.test', 'telecaller@zenvanta.test', 'purchase@zenvanta.test'] as $email) {
                     $training->enrol($program, $employee($email), $hr);
                 }
 
                 return $program;
             }));
-            $this->at($today->subDays(19), fn () => $as('hr@formezy.test', function () use ($training, $hr, $program, $employee) {
-                foreach (['bde@formezy.test' => ['completed', '86'], 'bde2@formezy.test' => ['completed', '74.5'], 'telecaller@formezy.test' => ['completed', '91'], 'purchase@formezy.test' => ['absent', null]] as $email => [$state, $score]) {
+            $this->at($today->subDays(19), fn () => $as('hr@zenvanta.test', function () use ($training, $hr, $program, $employee) {
+                foreach (['bde@zenvanta.test' => ['completed', '86'], 'bde2@zenvanta.test' => ['completed', '74.5'], 'telecaller@zenvanta.test' => ['completed', '91'], 'purchase@zenvanta.test' => ['absent', null]] as $email => [$state, $score]) {
                     $row = TrainingEnrolment::query()->where('training_program_id', $program->id)->where('employee_id', $employee($email)->id)->firstOrFail();
                     $training->record($row, $state, $score, $hr);
                 }
@@ -729,11 +1213,11 @@ class DemoCompanySeeder extends Seeder
                 $training->completeProgram($program->fresh(), $hr);
             }));
 
-            $as('hr@formezy.test', function () use ($training, $hr, $today, $employee) {
+            $as('hr@zenvanta.test', function () use ($training, $hr, $today, $employee) {
                 $upcoming = $training->saveProgram(['code' => 'TR-002', 'title' => 'Negotiation skills for sales teams', 'trainer' => 'Anita Desai', 'mode' => 'online', 'venue' => 'Video call link is sent on enrolment',
                     'starts_on' => $today->addDays(10)->toDateString(), 'ends_on' => $today->addDays(11)->toDateString(), 'capacity' => '10'], $hr);
 
-                foreach (['bde@formezy.test', 'bde2@formezy.test', 'manager@formezy.test'] as $email) {
+                foreach (['bde@zenvanta.test', 'bde2@zenvanta.test', 'manager@zenvanta.test'] as $email) {
                     $training->enrol($upcoming, $employee($email), $hr);
                 }
             });
@@ -749,23 +1233,23 @@ class DemoCompanySeeder extends Seeder
     private function hrPeople(): array
     {
         return [
-            ['management@formezy.test', '', 'DIR', 'AHD', null, '2018-04-02', '1978-11-14', 'permanent'],
-            ['companyadmin@formezy.test', '', 'MGR', 'AHD', 'management@formezy.test', '2019-07-01', '1983-05-20', 'permanent'],
-            ['hr@formezy.test', 'HR', 'MGR', 'AHD', 'management@formezy.test', '2021-06-14', '1988-10-25', 'permanent'],
-            ['approver@formezy.test', 'ACC', 'MGR', 'AHD', 'management@formezy.test', '2019-02-11', '1981-01-09', 'permanent'],
-            ['finance@formezy.test', 'ACC', 'MGR', 'AHD', 'management@formezy.test', '2020-09-07', '1985-08-30', 'permanent'],
-            ['accounts@formezy.test', 'ACC', 'EXE', 'AHD', 'approver@formezy.test', '2022-04-18', '1992-12-03', 'permanent'],
-            ['operations@formezy.test', 'OPS', 'MGR', 'AHD', 'management@formezy.test', '2019-11-04', '1984-03-17', 'permanent'],
-            ['purchase@formezy.test', 'PUR', 'EXE', 'AHD', 'operations@formezy.test', '2023-01-16', '1991-07-22', 'permanent'],
-            ['inventory@formezy.test', 'INV', 'EXE', 'SRT', 'operations@formezy.test', '2022-08-01', '1990-09-12', 'permanent'],
-            ['quality@formezy.test', 'OPS', 'MGR', 'AHD', 'management@formezy.test', '2020-02-03', '1986-06-05', 'permanent'],
-            ['investigator@formezy.test', 'OPS', 'EXE', 'AHD', 'quality@formezy.test', '2024-05-06', '1993-04-27', 'permanent'],
-            ['manager@formezy.test', 'SAL', 'MGR', 'AHD', 'management@formezy.test', '2019-05-13', '1982-02-14', 'permanent'],
-            ['bde@formezy.test', 'SAL', 'BDE', 'AHD', 'manager@formezy.test', '2023-06-12', '1994-11-02', 'permanent'],
-            ['bde2@formezy.test', 'SAL', 'BDE', 'MUM', 'manager@formezy.test', '2024-01-08', '1995-03-19', 'permanent'],
-            ['telecaller@formezy.test', 'SAL', 'TLC', 'AHD', 'manager@formezy.test', '2026-08-18', '1998-06-30', 'probation'],
-            ['Rohan Desai', 'SAL', 'BDE', 'SRT', 'manager@formezy.test', '2023-03-20', '1993-10-08', 'permanent'],
-            ['Kavita Menon', 'ACC', 'EXE', 'AHD', 'approver@formezy.test', '2022-01-10', '1990-12-15', 'permanent'],
+            ['management@zenvanta.test', '', 'DIR', 'AHD', null, '2018-04-02', '1978-11-14', 'permanent'],
+            ['companyadmin@zenvanta.test', '', 'MGR', 'AHD', 'management@zenvanta.test', '2019-07-01', '1983-05-20', 'permanent'],
+            ['hr@zenvanta.test', 'HR', 'MGR', 'AHD', 'management@zenvanta.test', '2021-06-14', '1988-10-25', 'permanent'],
+            ['approver@zenvanta.test', 'ACC', 'MGR', 'AHD', 'management@zenvanta.test', '2019-02-11', '1981-01-09', 'permanent'],
+            ['finance@zenvanta.test', 'ACC', 'MGR', 'AHD', 'management@zenvanta.test', '2020-09-07', '1985-08-30', 'permanent'],
+            ['accounts@zenvanta.test', 'ACC', 'EXE', 'AHD', 'approver@zenvanta.test', '2022-04-18', '1992-12-03', 'permanent'],
+            ['operations@zenvanta.test', 'OPS', 'MGR', 'AHD', 'management@zenvanta.test', '2019-11-04', '1984-03-17', 'permanent'],
+            ['purchase@zenvanta.test', 'PUR', 'EXE', 'AHD', 'operations@zenvanta.test', '2023-01-16', '1991-07-22', 'permanent'],
+            ['inventory@zenvanta.test', 'INV', 'EXE', 'SRT', 'operations@zenvanta.test', '2022-08-01', '1990-09-12', 'permanent'],
+            ['quality@zenvanta.test', 'OPS', 'MGR', 'AHD', 'management@zenvanta.test', '2020-02-03', '1986-06-05', 'permanent'],
+            ['investigator@zenvanta.test', 'OPS', 'EXE', 'AHD', 'quality@zenvanta.test', '2024-05-06', '1993-04-27', 'permanent'],
+            ['manager@zenvanta.test', 'SAL', 'MGR', 'AHD', 'management@zenvanta.test', '2019-05-13', '1982-02-14', 'permanent'],
+            ['bde@zenvanta.test', 'SAL', 'BDE', 'AHD', 'manager@zenvanta.test', '2023-06-12', '1994-11-02', 'permanent'],
+            ['bde2@zenvanta.test', 'SAL', 'BDE', 'MUM', 'manager@zenvanta.test', '2024-01-08', '1995-03-19', 'permanent'],
+            ['telecaller@zenvanta.test', 'SAL', 'TLC', 'AHD', 'manager@zenvanta.test', '2026-08-18', '1998-06-30', 'probation'],
+            ['Rohan Desai', 'SAL', 'BDE', 'SRT', 'manager@zenvanta.test', '2023-03-20', '1993-10-08', 'permanent'],
+            ['Kavita Menon', 'ACC', 'EXE', 'AHD', 'approver@zenvanta.test', '2022-01-10', '1990-12-15', 'permanent'],
         ];
     }
 
@@ -776,7 +1260,7 @@ class DemoCompanySeeder extends Seeder
      */
     private function sampleAnalytics(Company $company): void
     {
-        $admin = User::query()->where('email', 'companyadmin@formezy.test')->firstOrFail();
+        $admin = User::query()->where('email', 'companyadmin@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($company, $admin) {
             Auth::setUser($admin);
@@ -815,7 +1299,7 @@ class DemoCompanySeeder extends Seeder
             return;   // already seeded
         }
 
-        $admin = User::query()->where('email', 'companyadmin@formezy.test')->firstOrFail();
+        $admin = User::query()->where('email', 'companyadmin@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($company, $admin, $locations) {
             $connect = function (string $provider, array $more) use ($company, $admin, $locations): IntegrationConnection {
@@ -892,11 +1376,11 @@ class DemoCompanySeeder extends Seeder
         }
 
         $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
-        $manager = $user('manager@formezy.test');
-        $admin = $user('companyadmin@formezy.test');
-        $bhavin = $user('bde@formezy.test');
-        $chirag = $user('bde2@formezy.test');
-        $tanvi = $user('telecaller@formezy.test');
+        $manager = $user('manager@zenvanta.test');
+        $admin = $user('companyadmin@zenvanta.test');
+        $bhavin = $user('bde@zenvanta.test');
+        $chirag = $user('bde2@zenvanta.test');
+        $tanvi = $user('telecaller@zenvanta.test');
 
         $today = now()->startOfDay();
         $soon = now()->addHours(2)->format('Y-m-d\TH:i');
@@ -992,10 +1476,10 @@ class DemoCompanySeeder extends Seeder
         }
 
         $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
-        $manager = $user('manager@formezy.test');
-        $approver = $user('approver@formezy.test');
-        $bhavin = $user('bde@formezy.test');
-        $chirag = $user('bde2@formezy.test');
+        $manager = $user('manager@zenvanta.test');
+        $approver = $user('approver@zenvanta.test');
+        $bhavin = $user('bde@zenvanta.test');
+        $chirag = $user('bde2@zenvanta.test');
 
         app(TenantContext::class)->withCompany($company->id, function () use ($manager, $approver, $bhavin, $chirag, $locations) {
             $today = now()->startOfDay();
@@ -1112,8 +1596,8 @@ class DemoCompanySeeder extends Seeder
         }
 
         $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
-        $approver = $user('approver@formezy.test');
-        $bhavin = $user('bde@formezy.test');
+        $approver = $user('approver@zenvanta.test');
+        $bhavin = $user('bde@zenvanta.test');
 
         app(TenantContext::class)->withCompany($company->id, function () use ($approver, $bhavin) {
             $today = now()->startOfDay();
@@ -1168,8 +1652,8 @@ class DemoCompanySeeder extends Seeder
         }
 
         $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
-        $approver = $user('approver@formezy.test');
-        $bhavin = $user('bde@formezy.test');
+        $approver = $user('approver@zenvanta.test');
+        $bhavin = $user('bde@zenvanta.test');
 
         app(TenantContext::class)->withCompany($company->id, function () use ($approver, $bhavin, $locations) {
             $today = now()->startOfDay();
@@ -1251,8 +1735,8 @@ class DemoCompanySeeder extends Seeder
         }
 
         $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
-        $bhavin = $user('bde@formezy.test');
-        $manager = $user('manager@formezy.test');
+        $bhavin = $user('bde@zenvanta.test');
+        $manager = $user('manager@zenvanta.test');
 
         app(TenantContext::class)->withCompany($company->id, function () use ($bhavin, $manager) {
             $today = now()->startOfDay();
@@ -1266,7 +1750,13 @@ class DemoCompanySeeder extends Seeder
             $late->fill(['name' => 'Task: escalate 2 hours after the deadline', 'kind' => 'task', 'target_minutes' => 120, 'business_hours' => false, 'escalate_to_manager' => true])->save();
             $late->forceFill(['created_at' => $today->copy()->subDays(60)])->saveQuietly();
 
-            (new Holiday)->fill(['holiday_date' => $today->copy()->addDays(25)->toDateString(), 'name' => 'Company holiday (example)'])->save();
+            // about 25 days ahead, on a day that is not (or will not be) a holiday already: seeded on 30 November, +25 was Christmas and the unique key refused the seed
+            $taken = array_column(self::HOLIDAYS, 0);
+            $example = $today->copy()->addDays(25);
+            while (in_array($example->toDateString(), $taken, true) || Holiday::query()->whereDate('holiday_date', $example->toDateString())->exists()) {
+                $example->addDay();
+            }
+            (new Holiday)->fill(['holiday_date' => $example->toDateString(), 'name' => 'Company holiday (example)'])->save();
 
             $patel = Lead::query()->where('name', 'Patel Engineering Works')->first();
 
@@ -1310,9 +1800,9 @@ class DemoCompanySeeder extends Seeder
         }
 
         $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
-        $manager = $user('manager@formezy.test');
-        $admin = $user('companyadmin@formezy.test');
-        $approver = $user('approver@formezy.test');
+        $manager = $user('manager@zenvanta.test');
+        $admin = $user('companyadmin@zenvanta.test');
+        $approver = $user('approver@zenvanta.test');
         $branch = $locations['AHD'];
 
         app(TenantContext::class)->withCompany($company->id, function () use ($manager, $admin, $approver, $branch) {
@@ -1402,9 +1892,9 @@ class DemoCompanySeeder extends Seeder
             return;   // already seeded
         }
 
-        $manager = User::query()->where('email', 'manager@formezy.test')->firstOrFail();
-        $bhavin = User::query()->where('email', 'bde@formezy.test')->firstOrFail();
-        $chirag = User::query()->where('email', 'bde2@formezy.test')->firstOrFail();
+        $manager = User::query()->where('email', 'manager@zenvanta.test')->firstOrFail();
+        $bhavin = User::query()->where('email', 'bde@zenvanta.test')->firstOrFail();
+        $chirag = User::query()->where('email', 'bde2@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($manager, $bhavin, $chirag, $locations) {
             $teams = app(SalesTeamService::class);
@@ -1503,9 +1993,9 @@ class DemoCompanySeeder extends Seeder
             return;   // already seeded
         }
 
-        $purchase = User::query()->where('email', 'purchase@formezy.test')->firstOrFail();
-        $inventory = User::query()->where('email', 'inventory@formezy.test')->firstOrFail();
-        $accounts = User::query()->where('email', 'accounts@formezy.test')->firstOrFail();
+        $purchase = User::query()->where('email', 'purchase@zenvanta.test')->firstOrFail();
+        $inventory = User::query()->where('email', 'inventory@zenvanta.test')->firstOrFail();
+        $accounts = User::query()->where('email', 'accounts@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($purchase, $inventory, $accounts, $locations) {
             $items = app(ItemService::class);
@@ -1586,9 +2076,9 @@ class DemoCompanySeeder extends Seeder
         }
 
         $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
-        $purchase = $user('purchase@formezy.test');
-        $inventory = $user('inventory@formezy.test');
-        $accounts = $user('accounts@formezy.test');
+        $purchase = $user('purchase@zenvanta.test');
+        $inventory = $user('inventory@zenvanta.test');
+        $accounts = $user('accounts@zenvanta.test');
 
         app(TenantContext::class)->withCompany($company->id, function () use ($purchase, $inventory, $accounts, $locations) {
             $today = now()->startOfDay();
@@ -1620,6 +2110,16 @@ class DemoCompanySeeder extends Seeder
                 $approvals->approve($grn->fresh(), $accounts);   // the stock is posted when it is approved
             });
 
+            // PR1: the two boxes rejected at the gate go back, with one more found split open in the store; Accounts approves the debit note
+            $this->at($today->copy()->subDays(10)->setTime(11, 0), function () use ($inventory, $accounts, $approvals) {
+                $grn = Grn::query()->where('supplier_invoice_no', 'AST/26-27/0418')->firstOrFail();
+                $boltLine = $grn->items()->orderBy('line_no')->firstOrFail();
+                $return = app(PurchaseReturnService::class)->create($grn, ['reason' => 'Two boxes rejected at the gate for damaged threads, and one more found split open in the store',
+                    'vehicle_no' => 'GJ01AB1234', 'lines' => ['accepted' => [$boltLine->id => '1'], 'rejected' => [$boltLine->id => '2']]], $inventory);
+                $approvals->submit($return, $inventory);
+                $approvals->approve($return->fresh(), $accounts);   // the box from stock leaves when it is approved
+            });
+
             $this->at($today->copy()->subDays(5)->setTime(10, 0), fn () => app(StockService::class)
                 ->scrap($bolt->fresh(), $locations['AHD']->id, '100', null, 'Rusted after the roof leak in bay 3', $inventory));
             $this->at($today->copy()->subDays(3)->setTime(12, 0), fn () => app(StockService::class)
@@ -1628,6 +2128,35 @@ class DemoCompanySeeder extends Seeder
             app(PurchaseOrderService::class)->create([
                 'location_id' => (string) $locations['MUM']->id, 'supplier_ledger_id' => (string) $supplier->id, 'items' => [$line($bolt, 'BOX', '20', '335')],
             ], $purchase);   // a draft, still to be sent for approval
+
+            // PQ1: the stores ask for bolts and sheet; the plant head approves; Purchase has not ordered yet. A second one waits for approval.
+            $plant = User::query()->where('email', 'operations@zenvanta.test')->firstOrFail();
+            $requisitions = app(PurchaseRequisitionService::class);
+            $approved = $requisitions->create(['location_id' => (string) $locations['AHD']->id, 'needed_by' => $today->copy()->addDays(10)->toDateString(), 'purpose' => 'Bolts and sheet for next month’s fabrication jobs',
+                'items' => [['item_id' => (string) $bolt->id, 'unit_id' => $unit('BOX'), 'quantity' => '30'], ['item_id' => (string) $sheet->id, 'unit_id' => $unit('TON'), 'quantity' => '1']]], $inventory);
+            $approvals->submit($approved, $inventory);
+            $approvals->approve($approved->fresh(), $plant);
+
+            // PQ2: Purchase asks two suppliers to price that requisition; both have answered and the choice is still to be made (the forger is cheaper on bolts, slower, and quoted no sheet)
+            $forgings = Ledger::query()->where('name', 'Precision Forgings')->firstOrFail();
+            $rfqs = app(RfqService::class);
+            $start = $rfqs->fromRequisition((int) $approved->id, $purchase) ?? throw new \RuntimeException('The demo requisition has nothing open to price.');
+            $rfq = $rfqs->create([
+                'location_id' => (string) $locations['AHD']->id, 'reply_by' => $today->copy()->addDays(2)->toDateString(), 'needed_by' => $start['needed_by'], 'purchase_requisition_id' => (string) $approved->id,
+                'terms' => 'Delivery to the Ahmedabad stores. Prices before GST: please state the GST rate. Mill test certificate with the sheet.', 'items' => $start['rows'],
+                'suppliers' => [(string) $supplier->id, (string) $forgings->id],
+            ], $purchase);
+            $rfqs->send($rfq, $purchase);
+            $asked = $rfq->suppliers()->get()->keyBy('supplier_ledger_id');
+            $priced = $rfq->items()->get()->keyBy('item_id');
+            $rfqs->recordQuote($rfq, (int) $asked[$supplier->id]->id, ['quote_reference' => 'AST/Q/311', 'valid_until' => $today->copy()->addDays(20)->toDateString(), 'payment_terms' => '45 days',
+                'lines' => [$priced[$bolt->id]->id => ['rate' => '325', 'lead_time_days' => '7'], $priced[$sheet->id]->id => ['rate' => '57500', 'lead_time_days' => '10']]], $purchase);
+            $rfqs->recordQuote($rfq, (int) $asked[$forgings->id]->id, ['quote_reference' => 'PF-2611', 'valid_until' => $today->copy()->addDays(15)->toDateString(), 'payment_terms' => '30 days',
+                'lines' => [$priced[$bolt->id]->id => ['rate' => '318', 'lead_time_days' => '12', 'remarks' => 'Zinc plated']]], $purchase);
+
+            $waiting = $requisitions->create(['location_id' => (string) $locations['MUM']->id, 'needed_by' => $today->copy()->addDays(5)->toDateString(), 'purpose' => 'Mumbai counter stock is running low', 'priority' => 'urgent',
+                'items' => [['item_id' => (string) $bolt->id, 'unit_id' => $unit('BOX'), 'quantity' => '10']]], $inventory);
+            $approvals->submit($waiting, $inventory);
         });
     }
 
@@ -1646,10 +2175,10 @@ class DemoCompanySeeder extends Seeder
         }
 
         $user = fn (string $email) => User::query()->where('email', $email)->firstOrFail();
-        $admin = $user('companyadmin@formezy.test');
-        $inventory = $user('inventory@formezy.test');
-        $quality = $user('quality@formezy.test');
-        $investigator = $user('investigator@formezy.test');
+        $admin = $user('companyadmin@zenvanta.test');
+        $inventory = $user('inventory@zenvanta.test');
+        $quality = $user('quality@zenvanta.test');
+        $investigator = $user('investigator@zenvanta.test');
 
         app(TenantContext::class)->withCompany($company->id, function () use ($admin, $inventory, $quality, $investigator, $locations) {
             $today = now()->startOfDay();
@@ -1748,8 +2277,8 @@ class DemoCompanySeeder extends Seeder
             return;   // already seeded
         }
 
-        $accounts = User::query()->where('email', 'accounts@formezy.test')->firstOrFail();
-        $controller = User::query()->where('email', 'finance@formezy.test')->firstOrFail();
+        $accounts = User::query()->where('email', 'accounts@zenvanta.test')->firstOrFail();
+        $controller = User::query()->where('email', 'finance@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($accounts, $controller, $locations) {
             Auth::setUser($accounts);
@@ -1792,8 +2321,8 @@ class DemoCompanySeeder extends Seeder
             return;   // already seeded
         }
 
-        $accounts = User::query()->where('email', 'accounts@formezy.test')->firstOrFail();
-        $approver = User::query()->where('email', 'approver@formezy.test')->firstOrFail();
+        $accounts = User::query()->where('email', 'accounts@zenvanta.test')->firstOrFail();
+        $approver = User::query()->where('email', 'approver@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($company, $accounts, $approver, $locations) {
             $maintenance = app(RateMaintenance::class);
@@ -1806,7 +2335,9 @@ class DemoCompanySeeder extends Seeder
             $item = fn (string $name) => (string) Item::query()->where('name', $name)->value('id');
             $unit = fn (string $code) => (string) Unit::query()->where('code', $code)->value('id');
             $list = fn (?string $code) => $code === null ? '' : (string) PriceList::query()->where('code', $code)->value('id');
-            $month = now()->startOfMonth();
+            // last month, not this one: the sample deals and orders are priced at moments up to a few weeks back, and on the first days of a month
+            // ("today" = 1 December) a rate starting this month left them with no price and the whole seed failed
+            $month = now()->subMonthNoOverflow()->startOfMonth();
             $day = fn (CarbonInterface $d) => $d->toDateString();
 
             $rates = $this->sampleRateRows($month);
@@ -1878,9 +2409,9 @@ class DemoCompanySeeder extends Seeder
             return;   // already seeded
         }
 
-        $accounts = User::query()->where('email', 'accounts@formezy.test')->firstOrFail();
-        $purchase = User::query()->where('email', 'purchase@formezy.test')->firstOrFail();
-        $approver = User::query()->where('email', 'approver@formezy.test')->firstOrFail();
+        $accounts = User::query()->where('email', 'accounts@zenvanta.test')->firstOrFail();
+        $purchase = User::query()->where('email', 'purchase@zenvanta.test')->firstOrFail();
+        $approver = User::query()->where('email', 'approver@zenvanta.test')->firstOrFail();
 
         app(TenantContext::class)->withCompany($company->id, function () use ($accounts, $purchase, $approver) {
             $service = app(LedgerService::class);
@@ -1955,9 +2486,15 @@ class DemoCompanySeeder extends Seeder
             $make(LedgerType::Supplier, $purchase, ['group' => '2230', 'name' => 'Polymer Supplies Pvt Ltd', 'lead_time_days' => '14', 'credit_days' => '30'],
                 ['addresses' => $address('Odhav Industrial Estate'), 'contacts' => $contact('Sanjay', '9879012345')]);   // still a draft
 
+            // a job worker: material goes out to them for forging and comes back as bolts (job work, J1 / ITC-04)
+            $forgings = $make(LedgerType::Supplier, $purchase, [
+                'group' => '2230', 'name' => 'Precision Forgings', 'gstin' => $gstin('AAACP4455Q'), 'pan' => 'AAACP4455Q', 'credit_days' => '30', 'lead_time_days' => '10',
+            ], ['addresses' => $address('Vatva GIDC'), 'contacts' => $contact('Harish Patel', '9824012399')]);
+            $approve($forgings, $purchase, $accounts);
+
             // Bank, cash, expense, general (the bank account number is made up)
             $bank = $make(LedgerType::Bank, $accounts, ['group' => '1110', 'name' => 'HDFC Bank – Current A/c'], ['bank' => [
-                'bank_name' => 'HDFC Bank', 'branch' => 'Navrangpura', 'account_holder' => 'FormEzy Demo Industries Pvt Ltd', 'account_type' => 'current',
+                'bank_name' => 'HDFC Bank', 'branch' => 'Navrangpura', 'account_holder' => 'ZenVanta Demo Industries Pvt Ltd', 'account_type' => 'current',
                 'account_number' => '50100000000001', 'ifsc' => 'HDFC0000001',
             ]]);
             $approve($bank, $accounts, $approver);
@@ -2048,6 +2585,120 @@ class DemoCompanySeeder extends Seeder
         );
     }
 
+    /**
+     * The books (A1), through the real services: the books begin with this financial year; opening balances (the bank, cash, a customer, a supplier, share
+     * capital); a rent payment, a customer receipt, a cash deposit (contra) and an audit-fee provision (journal) — each entered by Anita Accounts and approved,
+     * so posted, by Farhan Finance; a courier payment booked to rent and reversed, then booked to freight; a salary advance waiting for Farhan's approval and
+     * a draft receipt. Fictitious figures and references.
+     *
+     * @param  array<string, Location>  $locations
+     */
+    private function sampleAccounts(Company $company, array $locations): void
+    {
+        $accounts = User::query()->where('email', 'accounts@zenvanta.test')->firstOrFail();
+        $finance = User::query()->where('email', 'finance@zenvanta.test')->firstOrFail();
+        $approver = User::query()->where('email', 'approver@zenvanta.test')->firstOrFail();
+
+        app(TenantContext::class)->withCompany($company->id, function () use ($company, $accounts, $finance, $approver, $locations) {
+            if (Voucher::query()->exists()) {
+                return;   // already seeded
+            }
+
+            Auth::setUser($accounts);
+            $years = app(FinancialYears::class);
+            $start = $years->firstChoices($company->id)[0]['starts_on'];
+
+            if ($years->first($company->id) === null) {
+                $years->open($company->id, $accounts, $start);
+            }
+
+            // the sample invoices were made before the books began: their bills now (A2)
+            app(BillBook::class)->sync($company->id);
+
+            // the accounts the entries need besides the sample ledgers
+            $approvals = app(ApprovalService::class);
+            $account = function (LedgerType $type, string $name, string $group) use ($approvals, $accounts, $approver): Ledger {
+                $existing = Ledger::query()->where('ledger_type', $type->value)->where('name', $name)->first();
+
+                if ($existing !== null) {
+                    return $existing;
+                }
+
+                $ledger = app(LedgerService::class)->save($type, ['ledger' => [
+                    'code' => '', 'name' => $name, 'legal_name' => '', 'customer_kind' => '', 'gstin' => '', 'pan' => '', 'email' => '', 'phone' => '', 'credit_days' => '', 'credit_limit' => '',
+                    'lead_time_days' => '', 'payment_preferences' => [], 'status' => 'active', 'remarks' => '', 'account_group_id' => (string) AccountGroup::query()->where('code', $group)->value('id'),
+                ], 'addresses' => [], 'contacts' => [], 'bank' => null], null, $accounts);
+                $approvals->submit($ledger, $accounts);
+                $approvals->approve($ledger->fresh(), $approver, 'New account for the books');
+
+                return $ledger->fresh();
+            };
+
+            $id = fn (Ledger $l) => (string) $l->id;
+            $find = fn (string $name) => Ledger::query()->where('name', $name)->firstOrFail();
+            $capital = $account(LedgerType::General, 'Share Capital', '2100');
+            $rent = $account(LedgerType::Expense, 'Office Rent', '4200');
+            $audit = $account(LedgerType::Expense, 'Audit Fees', '4200');
+            $payable = $account(LedgerType::General, 'Audit Fees Payable', '2220');
+            $advances = $account(LedgerType::General, 'Salary Advances', '1140');
+            $bank = $find('HDFC Bank – Current A/c');
+            $cash = $find('Cash in Hand');
+            $shree = $find('Shree Ganesh Engineering Pvt Ltd');
+            $steel = $find('Ahmedabad Steel Traders');
+            $freight = $find('Freight Outward');
+
+            $vouchers = app(VoucherService::class);
+            $on = fn (int $daysAgo) => max($start, now()->subDays($daysAgo)->toDateString());
+            $make = fn (array $input) => $vouchers->create($input + ['location_id' => (string) $locations['AHD']->id], $accounts);
+            $post = function (Voucher $voucher) use ($approvals, $accounts, $finance): Voucher {
+                $approvals->submit($voucher, $accounts);
+                Auth::setUser($finance);
+                $approvals->approve($voucher->fresh(), $finance, 'Checked against the bank statement');
+                Auth::setUser($accounts);
+
+                return $voucher->fresh();
+            };
+
+            // what the customer and the supplier owed when the books began are opening bills (A2), so receipts and payments are set against them
+            $before = fn (int $days) => CarbonImmutable::parse($start)->subDays($days)->toDateString();
+            $post($make(['voucher_type' => 'opening', 'narration' => 'Balances brought forward from the old books', 'lines' => [
+                ['ledger_id' => $id($bank), 'debit' => '850000'], ['ledger_id' => $id($cash), 'debit' => '25000'],
+                ['ledger_id' => $id($shree), 'debit' => '70000', 'bill_mode' => 'new', 'bill_reference' => 'OB/ZEN/0412', 'bill_date' => $before(48)],
+                ['ledger_id' => $id($shree), 'debit' => '50000', 'bill_mode' => 'new', 'bill_reference' => 'OB/ZEN/0433', 'bill_date' => $before(20)],
+                ['ledger_id' => $id($steel), 'credit' => '95000', 'bill_mode' => 'new', 'bill_reference' => 'AST/25-26/1187', 'bill_date' => $before(26)],
+                ['ledger_id' => $id($capital), 'credit' => '900000'],
+            ]]));
+            $post($make(['voucher_type' => 'payment', 'voucher_date' => $on(20), 'head_ledger_id' => $id($bank), 'reference_no' => 'NEFT N2026112045', 'narration' => 'Office rent for the month',
+                'lines' => [['ledger_id' => $id($rent), 'amount' => '45000']]]));
+            $post($make(['voucher_type' => 'receipt', 'voucher_date' => $on(15), 'head_ledger_id' => $id($bank), 'reference_no' => 'UTR HDFCN52026111501', 'narration' => 'Part payment of the balance brought forward',
+                'lines' => [['ledger_id' => $id($shree), 'amount' => '60000']]]));
+            $post($make(['voucher_type' => 'contra', 'voucher_date' => $on(10), 'head_ledger_id' => $id($cash), 'narration' => 'Cash deposited in the bank',
+                'lines' => [['ledger_id' => $id($bank), 'amount' => '15000']]]));
+            $post($make(['voucher_type' => 'journal', 'voucher_date' => $on(5), 'narration' => 'Audit fee for the half year, provided for',
+                'lines' => [['ledger_id' => $id($audit), 'debit' => '25000'], ['ledger_id' => $id($payable), 'credit' => '25000']]]));
+
+            // a courier bill booked to rent by mistake: reversed (approved like any voucher), then booked again to freight
+            $wrong = $post($make(['voucher_type' => 'payment', 'voucher_date' => $on(8), 'head_ledger_id' => $id($cash), 'narration' => 'Courier charges', 'lines' => [['ledger_id' => $id($rent), 'amount' => '3500']]]));
+            $post($vouchers->reverse($wrong, $on(7), 'Booked to rent instead of freight', $accounts));
+            $post($make(['voucher_type' => 'payment', 'voucher_date' => $on(7), 'head_ledger_id' => $id($cash), 'narration' => 'Courier charges', 'lines' => [['ledger_id' => $id($freight), 'amount' => '3500']]]));
+
+            // waiting for Farhan Finance, and a draft Anita is still typing
+            $approvals->submit($make(['voucher_type' => 'payment', 'voucher_date' => $on(1), 'head_ledger_id' => $id($bank), 'reference_no' => 'NEFT N2026113001', 'narration' => 'Salary advance to Tanvi, recovered over three months',
+                'lines' => [['ledger_id' => $id($advances), 'amount' => '20000']]]), $accounts);
+            $make(['voucher_type' => 'receipt', 'voucher_date' => $on(0), 'head_ledger_id' => $id($bank), 'narration' => 'Expected from Shree Ganesh', 'lines' => [['ledger_id' => $id($shree), 'amount' => '30000']]]);
+
+            // A3a: sales post themselves from the day the books begin — the accounts, then the sweep puts the invoices and returns made since in the books
+            $rules = app(PostingRules::class);
+            foreach (['sales' => ['Sales', '3300'], 'output_cgst' => ['Output CGST', '2210'], 'output_sgst' => ['Output SGST', '2210'], 'output_igst' => ['Output IGST', '2210'], 'round_off' => ['Round Off', '4200']] as $rule => [$name, $group]) {
+                $rules->save($rule, null, null, (int) $account(LedgerType::General, $name, $group)->id, $finance);
+            }
+            $rules->setStart($start, $finance);
+            app(SalesPosting::class)->sweep($company->id);
+
+            Auth::forgetGuards();
+        });
+    }
+
     private function location(Company $company, string $code, string $name, string $city, string $state, string $stateCode, string $pin, float $lat, float $lng): Location
     {
         $existing = Location::withoutGlobalScopes()->where('company_id', $company->id)->where('code', $code)->first();
@@ -2061,6 +2712,12 @@ class DemoCompanySeeder extends Seeder
             'code' => $code, 'name' => $name, 'city' => $city, 'state' => $state, 'state_code' => $stateCode,
             'pin_code' => $pin, 'latitude' => $lat, 'longitude' => $lng, 'status' => 'active',
         ]);
+        // GST is registered per state: a branch outside the company GSTIN's state has a registration of its own (same PAN, fictitious)
+        if ($company->gstin && Gstin::stateCode((string) $company->gstin) !== $stateCode) {
+            $first14 = $stateCode.Gstin::pan((string) $company->gstin).'1Z';
+            $location->gstin = $first14.Gstin::checkCharacter($first14);
+        }
+
         $location->forceFill(['company_id' => $company->id])->save();
 
         return $location;

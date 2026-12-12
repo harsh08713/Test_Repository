@@ -4,8 +4,11 @@ namespace App\Modules\Masters\Http\Livewire\Locations;
 
 use App\Modules\Masters\Models\State;
 use App\Modules\Masters\Services\PinCodeLookup;
+use App\Modules\Shared\Models\Company;
 use App\Modules\Shared\Models\Location;
+use App\Modules\Shared\Rules\Gstin;
 use App\Modules\Shared\Rules\IndianPinCode;
+use App\Modules\Shared\Services\GstRegistrations;
 use App\Modules\Shared\Tenancy\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -39,6 +42,8 @@ class LocationForm extends Component
 
     public string $state_gst_code = '';
 
+    public string $gstin = '';
+
     public string $pin_code = '';
 
     public string $phone = '';
@@ -61,7 +66,7 @@ class LocationForm extends Component
             Gate::authorize('update', $location);
 
             $this->locationId = $location->id;
-            foreach (['code', 'name', 'address_line1', 'address_line2', 'city', 'pin_code', 'phone', 'email', 'status', 'remarks'] as $field) {
+            foreach (['code', 'name', 'address_line1', 'address_line2', 'city', 'gstin', 'pin_code', 'phone', 'email', 'status', 'remarks'] as $field) {
                 $this->{$field} = (string) $location->{$field};
             }
             $this->state_gst_code = (string) $location->state_code;
@@ -111,6 +116,7 @@ class LocationForm extends Component
 
         $this->code = $codeLocked ? (string) $editing->code : strtoupper(trim($this->code));
         $this->name = trim($this->name);
+        $this->gstin = Gstin::normalise($this->gstin);
 
         $this->validate($this->rules($editing));
 
@@ -124,6 +130,14 @@ class LocationForm extends Component
             throw ValidationException::withMessages(['state_gst_code' => 'Choose a state from the list.']);
         }
 
+        if ($this->gstin !== '') {
+            $company = Company::query()->findOrFail($editing !== null ? (int) $editing->company_id : (int) $tenant->activeCompanyId());
+
+            if (($problem = app(GstRegistrations::class)->problemWithBranchGstin($this->gstin, $state?->gst_code, $company)) !== null) {
+                throw ValidationException::withMessages(['gstin' => $problem]);
+            }
+        }
+
         $location = $editing ?? new Location;
         $location->fill([
             'code' => $this->code,
@@ -133,6 +147,7 @@ class LocationForm extends Component
             'city' => $this->blank($this->city),
             'state' => $state?->name,
             'state_code' => $state?->gst_code,
+            'gstin' => $this->blank($this->gstin),
             'pin_code' => $this->blank($this->pin_code),
             'phone' => $this->blank($this->phone),
             'email' => $this->blank($this->email),
@@ -184,6 +199,7 @@ class LocationForm extends Component
             'address_line2' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:100'],
             'state_gst_code' => ['nullable', 'regex:/^\d{2}$/'],
+            'gstin' => ['nullable', 'string', 'max:15'],
             'pin_code' => ['nullable', new IndianPinCode],
             'phone' => ['nullable', 'string', 'regex:/^[0-9+()\-\s]{6,20}$/'],
             'email' => ['nullable', 'email', 'max:200'],

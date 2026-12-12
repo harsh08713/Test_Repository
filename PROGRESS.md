@@ -1,4 +1,4 @@
-# Build Progress — FormEzy + Loss Intelligence ERP
+# Build Progress — ZenVanta + Loss Intelligence ERP
 
 > Claude Code: read this at the start of every session. Update it at the end of every phase (status, what was built, test results, open issues). Never mark a phase **Done** unless its tests have been run and pass.
 

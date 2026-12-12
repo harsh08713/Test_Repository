@@ -100,8 +100,8 @@ class SlaSettings extends Component
             throw ValidationException::withMessages(['sales_team_id' => 'Choose one of the company’s teams.']);
         }
 
-        if ($data['priority'] !== '' && $kind !== SlaKind::Task->value) {
-            throw ValidationException::withMessages(['priority' => 'Priority applies to task policies only.']);
+        if ($data['priority'] !== '' && ! SlaKind::from($kind)->usesPriority()) {
+            throw ValidationException::withMessages(['priority' => 'Priority applies to task and ticket policies only.']);
         }
 
         $policy->fill([

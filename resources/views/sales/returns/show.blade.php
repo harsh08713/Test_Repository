@@ -30,6 +30,8 @@
         <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">This is waiting for approval, so it is locked.</div>
     @endif
 
+    @include('accounts.partials.in-the-books', ['books' => $books])
+
     <section class="card" aria-labelledby="s-value">
         <div class="card-header"><h2 id="s-value" class="text-sm font-semibold text-slate-900">Value</h2></div>
         <dl class="card-body grid gap-x-8 gap-y-3 sm:grid-cols-4">

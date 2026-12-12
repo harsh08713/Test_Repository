@@ -111,6 +111,10 @@ class LeadForm extends Component
         ];
         $this->addInterest();
         $this->readCampaignLink();
+
+        // "Make a lead" from a missed call brings the number with it
+        $mobile = request()->query('mobile');
+        $this->lead['mobile'] = is_string($mobile) ? (IndianMobile::normalise($mobile) ?? '') : '';
     }
 
     // ---- help while typing ----------------------------------------------------------------------------------

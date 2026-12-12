@@ -15,7 +15,7 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
+            <x-filters :values="[$person, $branch, $state]" id="plan-filters">
                 <label for="p-from" class="text-sm text-slate-600">From</label>
                 <input id="p-from" type="date" wire:model.live="from" class="input w-40">
                 <label for="p-to" class="text-sm text-slate-600">to</label>
@@ -38,7 +38,7 @@
                     <option value="">Any state</option>
                     @foreach ($states as $s)<option value="{{ $s->value }}">{{ $s->label() }}</option>@endforeach
                 </select>
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

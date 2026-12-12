@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Crypt;
 use InvalidArgumentException;
 
 /**
- * Typed per-company settings with defaults from config('formezy.settings').
+ * Typed per-company settings with defaults from config('zenvanta.settings').
  * Secrets (API keys) are encrypted at rest and only ever returned by get() to server-side code.
  */
 final class SettingsService
@@ -24,7 +24,7 @@ final class SettingsService
     /** @return array<string, array<string, mixed>> */
     public function definitions(): array
     {
-        return config('formezy.settings', []);
+        return config('zenvanta.settings', []);
     }
 
     public function get(string $key, ?int $companyId = null): mixed

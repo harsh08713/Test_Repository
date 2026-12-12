@@ -196,6 +196,24 @@ abstract class Report
         } while ($chunk->count() === self::CHUNK);
     }
 
+    /** A quantity or rate without its trailing zeros, but never fewer than `$least` decimals for a rate: 12.500 → 12.5, 0.000 → 0, 4.5000 (least 2) → 4.50. */
+    protected function plain(mixed $value, int $least = 0): string
+    {
+        if ($value === null || $value === '' || ! is_numeric($value)) {
+            return '';
+        }
+
+        $text = rtrim(rtrim(number_format((float) $value, 4, '.', ''), '0'), '.');
+        $text = $text === '' || $text === '-' ? '0' : $text;
+
+        if ($least > 0) {
+            $decimals = str_contains($text, '.') ? strlen(substr($text, strpos($text, '.') + 1)) : 0;
+            $text = $decimals >= $least ? $text : number_format((float) $text, $least, '.', '');
+        }
+
+        return $text;
+    }
+
     /**
      * A row of a collection report: the service's array as a plain object (`present()` reads columns by name).
      *

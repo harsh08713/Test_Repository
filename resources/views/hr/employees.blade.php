@@ -14,9 +14,12 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="e-q" class="sr-only">Search</label>
-                <input id="e-q" type="search" wire:model.live.debounce.400ms="search" placeholder="Name, code, e-mail or mobile" class="input w-64" maxlength="80">
+            <x-filters :values="[$department, $branch, $type, $state === 'current' ? '' : $state]" id="employee-filters">
+                <x-slot:primary>
+                    <label for="e-q" class="sr-only">Search</label>
+                    <input id="e-q" type="search" wire:model.live.debounce.400ms="search" placeholder="Name, code, e-mail or mobile" class="input w-64" maxlength="80">
+                </x-slot:primary>
+
                 <label for="e-dept" class="sr-only">Department</label>
                 <select id="e-dept" wire:model.live="department" class="input w-48"><option value="">All departments</option>@foreach ($departments as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
                 <label for="e-branch" class="sr-only">Branch</label>
@@ -27,7 +30,7 @@
                 <select id="e-state" wire:model.live="state" class="input w-44">
                     <option value="current">Working here</option><option value="active">Active</option><option value="notice">Serving notice</option><option value="exited">Left</option><option value="all">Everyone</option>
                 </select>
-            </div>
+            </x-filters>
         </div>
         <div class="table-wrap">
             <table class="data-table">

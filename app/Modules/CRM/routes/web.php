@@ -28,6 +28,8 @@ Route::middleware('auth')->prefix('crm')->name('crm.')->group(function () {
     Route::livewire('/deals/{deal}', Deals\DealShow::class)->whereNumber('deal')->name('deals.show');
     Route::livewire('/deals/{editing}/edit', Deals\DealForm::class)->whereNumber('editing')->name('deals.edit');
 
+    Route::livewire('/lead-assignment', Leads\LeadAssignmentRules::class)->name('assignment');
+
     Route::livewire('/follow-ups', Followups\FollowupList::class)->name('followups.index');
     Route::livewire('/follow-ups/calendar', Followups\FollowupCalendar::class)->name('followups.calendar');
 

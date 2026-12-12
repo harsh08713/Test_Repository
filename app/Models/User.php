@@ -32,6 +32,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int|null $default_company_id
  * @property bool $is_active
  * @property Carbon|null $last_login_at
+ * @property list<string>|null $app_tabs the screens the person chose for the tabs on a phone (menu keys; null = the standard ones)
  */
 #[Fillable(['name', 'email', 'phone', 'password', 'default_company_id', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
@@ -60,6 +61,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
+            'app_tabs' => 'array',
         ];
     }
 

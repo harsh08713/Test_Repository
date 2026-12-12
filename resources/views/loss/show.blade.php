@@ -224,6 +224,7 @@
         </ul>
     </section>
 
+    <livewire:documents.panel type="loss_incident" :id="$incident->id" :key="'docs-'.$incident->id" />
     <livewire:shared.comments type="loss_incident" :id="$incident->id" :key="'cm-'.$incident->id" />
 
     @if ($history->isNotEmpty())

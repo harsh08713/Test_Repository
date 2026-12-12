@@ -6,7 +6,8 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <x-filters :values="[$log, $event, $user, $from, $to]" id="audit-filters">
+            <div class="col-span-2 grid flex-1 grid-cols-2 gap-3 lg:grid-cols-5">
                 <div>
                     <label for="f-log" class="sr-only">Area</label>
                     <select id="f-log" wire:model.live="log" class="input"><option value="">All areas</option>@foreach ($logNames as $name)<option value="{{ $name }}">{{ $name }}</option>@endforeach</select>
@@ -22,6 +23,7 @@
                 <div><label for="f-from" class="sr-only">From</label><input id="f-from" type="date" wire:model.live="from" class="input" aria-label="From date"></div>
                 <div><label for="f-to" class="sr-only">To</label><input id="f-to" type="date" wire:model.live="to" class="input" aria-label="To date"></div>
             </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

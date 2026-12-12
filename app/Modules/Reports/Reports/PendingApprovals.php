@@ -60,7 +60,7 @@ final class PendingApprovals extends Report
 
     public function choices(): array
     {
-        return collect(DocumentType::cases())->mapWithKeys(fn (DocumentType $t) => [$t->value => $t->label()])->all();
+        return collect(DocumentType::cases())->reject(fn (DocumentType $t) => $t->isMadeBySystem())->mapWithKeys(fn (DocumentType $t) => [$t->value => $t->label()])->all();
     }
 
     public function startsOnThisMonth(): bool
@@ -101,14 +101,15 @@ final class PendingApprovals extends Report
             ->leftJoin(...$join('sales_invoices', 'sales_invoice'))
             ->leftJoin(...$join('ledgers', 'ledger'))
             ->leftJoin(...$join('items', 'item'))
-            ->select(['approvals.id', 'approvals.approvable_type', 'approvals.level_name', 'approvals.approver_role', 'approvals.created_at', 'approvals.due_at', 'sub.name as submitter', 'who.name as approver_name'])
-            ->selectRaw('coalesce(leads.lead_number, deals.deal_number, quotations.quotation_number, sales_orders.so_number, sales_invoices.invoice_number, ledgers.code, items.code) as number')
+            ->leftJoin(...$join('vouchers', 'voucher'))
+            ->select(['approvals.id', 'approvals.approvable_type', 'approvals.document_type', 'approvals.level_name', 'approvals.approver_role', 'approvals.created_at', 'approvals.due_at', 'sub.name as submitter', 'who.name as approver_name'])
+            ->selectRaw('coalesce(leads.lead_number, deals.deal_number, quotations.quotation_number, sales_orders.so_number, sales_invoices.invoice_number, ledgers.code, items.code, vouchers.voucher_number) as number')
             ->selectRaw('coalesce(leads.name, deals.party_name, quotations.party_name, sales_orders.party_name, sales_invoices.party_name, ledgers.name, items.name) as party')
             ->selectRaw('datediff(curdate(), date(approvals.created_at)) as days_waiting');
 
         $mine === null || $query->whereIn('approvals.id', $mine === [] ? [0] : $mine);
         $this->between($query, 'approvals.created_at', $input, true);
-        $input->choice === null || $query->where('approvals.approvable_type', $input->choice);
+        $input->choice === null || $query->where('approvals.document_type', $input->choice);
 
         return $query->orderBy('approvals.created_at')->orderBy('approvals.id');
     }
@@ -116,7 +117,7 @@ final class PendingApprovals extends Report
     public function present(object $row): array
     {
         $out = parent::present($row);
-        $out['document'] = DocumentType::tryFrom((string) $row->getRawOriginal('approvable_type'))?->label() ?? $row->getRawOriginal('approvable_type');
+        $out['document'] = DocumentType::tryFrom((string) $row->getRawOriginal('document_type'))?->label() ?? $row->getRawOriginal('document_type');
         $out['approver'] = $row->approver_name ?? ($row->approver_role !== null ? 'Anyone with the role “'.$row->approver_role.'”' : 'Anyone who may approve');
         $out['late'] = $row->due_at !== null && Carbon::parse($row->due_at)->isPast() ? 'Yes' : 'No';
 

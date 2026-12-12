@@ -21,8 +21,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $approver_role
  * @property int|null $approver_user_id
  * @property int|null $due_hours
+ * @property string|null $amount_from the level applies only to a document worth at least this (null = always)
  */
-#[Fillable(['company_id', 'document_type', 'level', 'name', 'approver_role', 'approver_user_id', 'due_hours'])]
+#[Fillable(['company_id', 'document_type', 'level', 'name', 'approver_role', 'approver_user_id', 'due_hours', 'amount_from'])]
 class ApprovalLevel extends Model
 {
     use Auditable, BelongsToCompany;
@@ -32,6 +33,7 @@ class ApprovalLevel extends Model
         return [
             'document_type' => DocumentType::class,
             'level' => 'integer',
+            'amount_from' => 'decimal:2',
         ];
     }
 

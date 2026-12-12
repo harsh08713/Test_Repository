@@ -10,12 +10,12 @@ final class Format
 {
     public static function date(CarbonInterface|string|null $value): string
     {
-        return self::carbon($value)?->format(config('formezy.display.date', 'd-m-Y')) ?? '';
+        return self::carbon($value)?->format(config('zenvanta.display.date', 'd-m-Y')) ?? '';
     }
 
     public static function dateTime(CarbonInterface|string|null $value): string
     {
-        return self::carbon($value)?->format(config('formezy.display.datetime', 'd-m-Y H:i')) ?? '';
+        return self::carbon($value)?->format(config('zenvanta.display.datetime', 'd-m-Y H:i')) ?? '';
     }
 
     /** 1234567.5 => "12,34,567.50" (no currency symbol). */

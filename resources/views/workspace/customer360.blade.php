@@ -45,10 +45,10 @@
             <dl class="card-body grid gap-x-8 gap-y-3 sm:grid-cols-4">
                 <div><dt class="text-xs text-slate-500">Credit limit</dt><dd class="text-sm tabular-nums text-slate-900">{{ $credit['limit'] === null ? 'None set' : '₹ '.Format::number($credit['limit'], 2) }}</dd></div>
                 <div><dt class="text-xs text-slate-500">Credit days</dt><dd class="text-sm tabular-nums text-slate-900">{{ $credit['days'] }}</dd></div>
-                <div><dt class="text-xs text-slate-500">Out on orders within credit days</dt><dd class="text-sm tabular-nums text-slate-900">₹ {{ Format::number($credit['exposure'], 2) }}</dd></div>
+                <div><dt class="text-xs text-slate-500">{{ $credit['from_bills'] ? 'Owed, and on orders not yet invoiced' : 'Out on orders within credit days' }}</dt><dd class="text-sm tabular-nums text-slate-900">₹ {{ Format::number($credit['exposure'], 2) }}</dd></div>
                 <div><dt class="text-xs text-slate-500">Left</dt><dd class="text-sm tabular-nums {{ $credit['status'] === 'over' ? 'font-medium text-rose-700' : 'text-slate-900' }}">{{ $credit['available'] === null ? '—' : '₹ '.Format::number($credit['available'], 2) }}</dd></div>
             </dl>
-            <p class="px-5 pb-3 text-xs text-slate-500">Payments are not recorded yet, so “out” counts every order of this customer, still pending or approved, made within the credit days.</p>
+            <p class="px-5 pb-3 text-xs text-slate-500">{{ $credit['from_bills'] ? '“Out” is what the customer owes on their bills, less their money on account, plus their orders waiting for approval or approved and not yet invoiced.' : 'The books have not begun, so payments are not known: “out” counts every order of this customer, still pending or approved, made within the credit days.' }}</p>
         </section>
 
         <section class="card" aria-labelledby="sec-contacts">
@@ -138,6 +138,44 @@
                         </li>
                     @empty
                         <li class="px-5 py-4 text-sm text-slate-500">No invoice you may see.</li>
+                    @endforelse
+                </ul>
+            </section>
+        @endif
+
+        @if ($data['tickets'] !== null)
+            <section class="card" aria-labelledby="sec-tickets">
+                <div class="card-header">
+                    <h2 id="sec-tickets" class="text-sm font-semibold text-slate-900">Support tickets <span class="font-normal text-slate-500">({{ $data['open_tickets'] }} being dealt with)</span></h2>
+                    @can('create', \App\Modules\Support\Models\Ticket::class)<a href="{{ route('support.tickets.create', ['customer' => $ledger->id]) }}" wire:navigate class="btn-secondary btn-sm">New ticket</a>@endcan
+                </div>
+                <ul class="divide-y divide-slate-100">
+                    @forelse ($data['tickets'] as $tk)
+                        <li class="flex items-center justify-between gap-3 px-5 py-2 text-sm" wire:key="st-{{ $tk->id }}">
+                            <span class="min-w-0"><a href="{{ route('support.tickets.show', $tk) }}" wire:navigate class="font-mono text-xs font-medium text-brand-700 hover:underline">{{ $tk->ticket_number }}</a> <span class="text-slate-700">{{ $tk->subject }}</span></span>
+                            <span class="shrink-0 text-xs text-slate-500">{{ \App\Modules\Support\Models\Ticket::STATES[$tk->state] ?? $tk->state }} · {{ $tk->owner?->name ?? 'nobody yet' }}</span>
+                        </li>
+                    @empty
+                        <li class="px-5 py-4 text-sm text-slate-500">No ticket you may see for this customer.</li>
+                    @endforelse
+                </ul>
+            </section>
+        @endif
+
+        @if ($data['portal'] !== null)
+            <section class="card" aria-labelledby="sec-portal">
+                <div class="card-header">
+                    <h2 id="sec-portal" class="text-sm font-semibold text-slate-900">Customer portal access</h2>
+                    @can('create', \App\Modules\Portal\Models\PortalUser::class)<a href="{{ route('portal-accounts.index', ['customer' => $ledger->id]) }}" wire:navigate class="btn-secondary btn-sm">Invite someone</a>@endcan
+                </div>
+                <ul class="divide-y divide-slate-100">
+                    @forelse ($data['portal'] as $pa)
+                        <li class="flex items-center justify-between gap-3 px-5 py-2 text-sm" wire:key="pa-{{ $pa->id }}">
+                            <span class="min-w-0"><a href="{{ route('portal-accounts.show', $pa->id) }}" wire:navigate class="font-medium text-brand-700 hover:underline">{{ $pa->name }}</a> <span class="text-xs text-slate-500">{{ $pa->email }}</span></span>
+                            <span class="shrink-0 text-xs text-slate-500">{{ \App\Modules\Portal\Models\PortalUser::STATES[$pa->state] ?? $pa->state }}{{ $pa->last_login_at ? ' · last in '.Format::date($pa->last_login_at) : '' }}</span>
+                        </li>
+                    @empty
+                        <li class="px-5 py-4 text-sm text-slate-500">Nobody from this customer can sign in to the portal.</li>
                     @endforelse
                 </ul>
             </section>
@@ -242,6 +280,8 @@
         </ul>
         <p class="mt-2">Bank details are never shown here.</p>
     </section>
+
+    <livewire:documents.panel type="ledger" :id="$ledger->id" :key="'docs-'.$ledger->id" />
 
     @can('comment', $ledger)
         <livewire:shared.comments type="ledger" :id="$ledger->id" :key="'cm-'.$ledger->id" />

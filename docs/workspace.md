@@ -89,6 +89,8 @@ New permission forms: **`task`** (`view`, `create`, `edit`, `comment`, `assign`,
 * **SLA for quotations and approvals** — two new policy kinds: *Quotation answered* (a clock starts when a quotation is sent and is met when it is accepted
   or declined, stopped when it is replaced or withdrawn) and *Approval decided* (starts when a document is submitted; the pending approver is told on
   a breach; met when it is decided).
+* **SLA for support tickets (T1)** — two more kinds, narrowed by team and **priority** like tasks: *First reply to a support ticket* and *A support ticket resolved* (also from a reopening). See
+  [support-tickets.md](support-tickets.md). Customer 360 now shows the customer's tickets and the ledger's documents instead of naming them as later work.
 * **Breach log for salespeople** — anyone who works leads, follow-ups or tasks can open `/sla/breaches`; they see only their own breaches (a manager
   sees their teams', `sales.scope_all` everyone's).
 * **Overlap with Phase 7 follow-up alerts** — when a follow-up SLA policy covers a follow-up, the older 24-hour manager alert stands down for it (one

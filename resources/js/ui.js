@@ -1,12 +1,15 @@
 /*
- * Two behaviours every screen shares, kept here so the 180-odd views need no change:
+ * Behaviours every screen shares, kept here so the 180-odd views need no change:
  *
  *  1. Dialogs (role="dialog" aria-modal="true"): focus moves in when one opens, Tab stays inside it, Escape presses its
- *     Cancel / Close button, the page behind does not scroll, and focus goes back to what opened it.
+ *     Cancel / Close button, the page behind does not scroll, and focus goes back to what opened it. The phone's menu
+ *     drawer is one of them while it is open.
  *  2. Tables (.data-table) with up to eight columns show as one card per row on a phone, each value labelled with its
  *     column heading. Wider tables keep their sideways scroll: a card of twelve lines is no easier to read.
+ *  3. Typing on a touch screen marks <html class="typing">, so the tabs at the bottom step aside for the keyboard.
+ *  4. The menu scrolls to the current screen's entry.
  *
- * Livewire re-renders replace parts of the page, so both are applied by an observer and are safe to apply again.
+ * Livewire re-renders replace parts of the page, so 1 and 2 are applied by an observer and are safe to apply again.
  */
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -92,7 +95,9 @@ function syncDialogs() {
     openDialog = dialog;
 
     if (dialog && !dialog.contains(document.activeElement)) {
-        const target = dialog.querySelector('[autofocus]') ?? [...dialog.querySelectorAll('input:not([type=hidden]), select, textarea')].find(visible) ?? [...dialog.querySelectorAll(FOCUSABLE)].filter(visible)[0];
+        // [data-dialog-focus] names the control to start on without the page-load focus `autofocus` would take (the menu drawer starts on its Close
+        // button: starting on a field would raise a phone's keyboard every time the menu opens)
+        const target = [...dialog.querySelectorAll('[data-dialog-focus], [autofocus]')].find(visible) ?? [...dialog.querySelectorAll('input:not([type=hidden]), select, textarea')].find(visible) ?? [...dialog.querySelectorAll(FOCUSABLE)].filter(visible)[0];
 
         target?.focus();
     }
@@ -128,6 +133,37 @@ function stackTables() {
     });
 }
 
+/* ---- typing on a touch screen ---- */
+
+// While a field that brings up the on-screen keyboard has the focus, <html class="typing">: the tabs at the bottom of the screen step aside (app.css),
+// or they would ride up with the keyboard and cover the field. Checked after focus has settled, so moving from one field to the next does not flicker.
+const TYPES_TEXT = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=range]):not([type=file]):not([type=color]):not([type=hidden]), textarea, [contenteditable=""], [contenteditable=true]';
+const touch = window.matchMedia?.('(pointer: coarse)');
+
+function syncTyping() {
+    const el = document.activeElement;
+    const typing = Boolean(touch?.matches) && el instanceof HTMLElement && el.matches(TYPES_TEXT) && !el.readOnly && !el.disabled;
+
+    document.documentElement.classList.toggle('typing', typing);
+}
+
+document.addEventListener('focusin', syncTyping);
+document.addEventListener('focusout', () => setTimeout(syncTyping, 0));
+
+/* ---- the menu ---- */
+
+// The menu is long (a section per module): bring the current screen's entry into the middle of it, on the desktop sidebar and in the phone's drawer alike.
+function showCurrentMenuItem() {
+    const menu = document.querySelector('[data-main-menu]');
+    const item = menu?.querySelector('[aria-current=page]');
+
+    if (menu && item && menu.scrollHeight > menu.clientHeight) {
+        const top = item.getBoundingClientRect().top - menu.getBoundingClientRect().top + menu.scrollTop;
+
+        menu.scrollTop = Math.max(0, top - (menu.clientHeight - item.offsetHeight) / 2);
+    }
+}
+
 /* ---- wiring ---- */
 
 let queued = false;
@@ -149,5 +185,10 @@ document.addEventListener('keydown', onDialogKey, true);
 document.addEventListener('DOMContentLoaded', () => {
     new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-label'] });
     apply();
+    showCurrentMenuItem();
 });
-document.addEventListener('livewire:navigated', apply);
+document.addEventListener('livewire:navigated', () => {
+    apply();
+    showCurrentMenuItem();
+    syncTyping();
+});

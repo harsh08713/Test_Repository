@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-4xl space-y-5">
     <div>
         <h1 class="text-2xl font-semibold text-slate-900">Approval levels</h1>
-        <p class="mt-1 text-sm text-slate-500">Choose who must approve each type of document, in order. With no levels configured, a single approval by anyone holding that form's <em>Approve</em> permission is enough.</p>
+        <p class="mt-1 text-sm text-slate-500">Choose who must approve each type of document, in order. With no levels configured, a single approval by anyone holding that form's <em>Approve</em> permission is enough. For documents that have a value (purchase orders, quotations, sales orders, returns, budgets) a level can apply <strong>from an amount</strong>: a small document skips it and a large one is asked. If no level applies, the single default approval stands.</p>
     </div>
 
     <x-status />
@@ -46,7 +46,7 @@
                                 <button type="button" wire:click="removeLevel({{ $i }})" class="text-xs font-medium text-rose-600 hover:underline">Remove</button>
                             @endif
                         </div>
-                        <div class="mt-3 grid gap-3 sm:grid-cols-4">
+                        <div class="mt-3 grid gap-3 sm:grid-cols-4 {{ $valued ? 'lg:grid-cols-5' : '' }}">
                             <div>
                                 <label class="label" for="lvl-name-{{ $i }}">Label <span class="font-normal text-slate-500">(optional)</span></label>
                                 <input id="lvl-name-{{ $i }}" type="text" wire:model="levels.{{ $i }}.name" @disabled(! $canEdit) class="input" placeholder="e.g. Finance review">
@@ -72,6 +72,14 @@
                                 <input id="lvl-due-{{ $i }}" type="number" min="1" max="720" wire:model="levels.{{ $i }}.due_hours" @disabled(! $canEdit) class="input">
                                 @error("levels.$i.due_hours") <p class="error">{{ $message }}</p> @enderror
                             </div>
+                            @if ($valued)
+                                <div>
+                                    <label class="label" for="lvl-amt-{{ $i }}">Applies from <span class="font-normal text-slate-500">(₹, optional)</span></label>
+                                    <input id="lvl-amt-{{ $i }}" type="text" inputmode="decimal" autocomplete="off" wire:model="levels.{{ $i }}.amount_from" @disabled(! $canEdit) class="input" placeholder="e.g. 100000">
+                                    @error("levels.$i.amount_from") <p class="error">{{ $message }}</p> @enderror
+                                    <p class="help">Blank: always asked. Otherwise only for a document worth at least this.</p>
+                                </div>
+                            @endif
                         </div>
                     </li>
                 @endforeach

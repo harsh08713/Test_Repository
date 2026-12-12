@@ -5,7 +5,10 @@
             <h1 class="text-2xl font-semibold text-slate-900">Reorder suggestions</h1>
             <p class="mt-1 text-sm text-slate-500">Items whose stock, together with what is still due on approved orders, is at or below the reorder level set on the item for a branch. The suggestion brings stock up to the maximum. Quantities are in base units. Nothing is ordered for you.</p>
         </div>
-        @if ($canOrder)<a href="{{ route('procurement.orders.create') }}" wire:navigate class="btn-primary">New purchase order</a>@endif
+        <div class="flex flex-wrap gap-2">
+            @if ($canRequest && $chosenBranch && $rows !== []) <a href="{{ route('procurement.requisitions.create', ['from' => 'reorder', 'branch' => $chosenBranch]) }}" wire:navigate class="btn-secondary">Make a requisition</a> @endif
+            @if ($canOrder)<a href="{{ route('procurement.orders.create') }}" wire:navigate class="btn-primary">New purchase order</a>@endif
+        </div>
     </div>
 
     <div class="card">

@@ -174,6 +174,11 @@ class SalesOrder extends TenantModel implements ApprovableDocument
         return route('sales.orders.show', $this);
     }
 
+    public function approvalAmount(): ?string
+    {
+        return bcadd((string) $this->grand_total, '0', 2);
+    }
+
     public function approvalTitle(): string
     {
         return "Sales order {$this->so_number} — {$this->party_name}";

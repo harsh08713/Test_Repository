@@ -207,7 +207,7 @@
                 <li class="px-5 py-2.5" wire:key="st-{{ $entry->id }}">
                     <p class="flex flex-wrap items-baseline justify-between gap-2">
                         <span class="font-medium text-slate-900">{{ $entry->label() }}</span>
-                        <span class="text-xs text-slate-500">{{ $entry->actor?->name ?? 'System' }} · {{ Format::dateTime($entry->created_at) }}</span>
+                        <span class="text-xs text-slate-500">{{ $entry->byWhom() }} · {{ Format::dateTime($entry->created_at) }}</span>
                     </p>
                     @if ($entry->comment)<p class="text-slate-600">{{ $entry->comment }}</p>@endif
                 </li>
@@ -230,7 +230,7 @@
                             <span class="font-medium text-slate-900">{{ str_replace('_', ' ', ucfirst((string) ($entry->event ?? $entry->description))) }}</span>
                             @if ($changed !== '')<span class="text-slate-500"> — {{ $changed }}</span>@endif
                         </span>
-                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('formezy.display.datetime')) }}</span>
+                        <span class="text-xs text-slate-500">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at?->format(config('zenvanta.display.datetime')) }}</span>
                     </li>
                 @endforeach
             </ul>

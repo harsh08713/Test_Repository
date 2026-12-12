@@ -79,6 +79,8 @@
         </section>
     @endif
 
+    <livewire:documents.panel type="non_conformance" :id="$ncr->id" :key="'docs-'.$ncr->id" />
+
     @if ($history->isNotEmpty())
         <section class="card" aria-labelledby="s-hist">
             <div class="card-header"><h2 id="s-hist" class="text-sm font-semibold text-slate-900">Audit trail</h2></div>

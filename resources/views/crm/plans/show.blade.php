@@ -32,7 +32,7 @@
     <section class="card" aria-labelledby="s-stops">
         <div class="card-header">
             <h2 id="s-stops" class="text-sm font-semibold text-slate-900">Stops</h2>
-            <span class="text-xs text-slate-500">Default radius {{ $plan->geofence_radius_m ?? config('formezy.settings.geofence.radius_m.default') }} m {{ $plan->geofence_radius_m === null ? '(company setting)' : '' }}</span>
+            <span class="text-xs text-slate-500">Default radius {{ $plan->geofence_radius_m ?? config('zenvanta.settings.geofence.radius_m.default') }} m {{ $plan->geofence_radius_m === null ? '(company setting)' : '' }}</span>
         </div>
         <div class="table-wrap">
             <table class="data-table">
@@ -48,7 +48,7 @@
                                     <a href="https://www.google.com/maps?q={{ $stop->latitude }},{{ $stop->longitude }}" target="_blank" rel="noopener noreferrer" class="text-brand-700 hover:underline">{{ $stop->latitude }}, {{ $stop->longitude }}</a>
                                 @else<span class="font-sans text-slate-400">reminder only</span>@endif
                             </td>
-                            <td class="text-right tabular-nums">{{ $stop->hasCoordinates() ? ($stop->radius_m ?? $plan->geofence_radius_m ?? config('formezy.settings.geofence.radius_m.default')).' m' : '—' }}</td>
+                            <td class="text-right tabular-nums">{{ $stop->hasCoordinates() ? ($stop->radius_m ?? $plan->geofence_radius_m ?? config('zenvanta.settings.geofence.radius_m.default')).' m' : '—' }}</td>
                             <td class="tabular-nums text-slate-600">{{ $stop->visit_from ? substr($stop->visit_from, 0, 5).($stop->visit_to ? ' – '.substr($stop->visit_to, 0, 5) : '') : '—' }}</td>
                         </tr>
                     @empty

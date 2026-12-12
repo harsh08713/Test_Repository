@@ -131,10 +131,10 @@ final class BomService
      */
     private function expand(Bom $bom, string $quantity, array &$out, array $path, int $depth): void
     {
-        $factor = bcdiv($quantity, (string) $bom->output_quantity, 12);
+        $factor = $this->factor($bom, $quantity);
 
         foreach ($bom->components()->with('item')->get() as $line) {
-            $needed = bcadd(bcmul(bcmul((string) $line->quantity, bcadd('1', bcdiv((string) $line->scrap_percent, '100', 8), 8), 8), $factor, 8), '0.0005', 3);
+            $needed = $this->needed($line, $factor);
             $sub = $depth < self::MAX_DEPTH && ! in_array((int) $line->item_id, $path, true) ? $this->usableFor((int) $line->item_id) : null;
 
             if ($sub !== null) {
@@ -153,9 +153,39 @@ final class BomService
     }
 
     /** The latest approved, active bill that makes this item, if any. */
-    private function usableFor(int $itemId): ?Bom
+    public function usableFor(int $itemId): ?Bom
     {
         return Bom::query()->where('item_id', $itemId)->usable()->orderByDesc('id')->first();
+    }
+
+    /**
+     * What a bill needs of each of its own components (one level, wastage included, base units, 3 decimals) to make $quantity of the finished item: the one place that formula lives.
+     * The explosion above, the cost sheet and the material plan all read it.
+     *
+     * @param  numeric-string  $quantity
+     * @return array<int, string> component item id => quantity needed
+     */
+    public function requirements(Bom $bom, string $quantity): array
+    {
+        $factor = $this->factor($bom, $quantity);
+        $out = [];
+
+        foreach ($bom->components()->get() as $line) {
+            $out[(int) $line->item_id] = $this->needed($line, $factor);
+        }
+
+        return $out;
+    }
+
+    /** @param  numeric-string  $quantity */
+    private function factor(Bom $bom, string $quantity): string
+    {
+        return bcdiv($quantity, (string) $bom->output_quantity, 12);
+    }
+
+    private function needed(BomItem $line, string $factor): string
+    {
+        return bcadd(bcmul(bcmul((string) $line->quantity, bcadd('1', bcdiv((string) $line->scrap_percent, '100', 8), 8), 8), $factor, 8), '0.0005', 3);
     }
 
     /**

@@ -62,7 +62,7 @@
                     <div>
                         <label for="imp-file" class="label">Filled-in template (.xlsx) or CSV</label>
                         <input id="imp-file" type="file" wire:model="file" accept=".xlsx,.csv" class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
-                        <p class="help">Up to {{ round(config('formezy.imports.max_file_kb') / 1024) }} MB and {{ number_format(config('formezy.imports.max_rows')) }} rows. For very large files, CSV is much faster.</p>
+                        <p class="help">Up to {{ round(config('zenvanta.imports.max_file_kb') / 1024) }} MB and {{ number_format(config('zenvanta.imports.max_rows')) }} rows. For very large files, CSV is much faster.</p>
                         @error('file') <p class="error">{{ $message }}</p> @enderror
                         <div wire:loading wire:target="file" class="help">Uploading…</div>
                     </div>
@@ -78,7 +78,7 @@
             <div class="card-header flex-wrap">
                 <div class="min-w-0">
                     <h2 id="imp-batch" class="truncate text-sm font-semibold text-slate-900">{{ $batch->original_filename }}</h2>
-                    <p class="text-xs text-slate-500">Uploaded {{ $batch->created_at?->format(config('formezy.display.datetime')) }}@if ($batch->uploader) by {{ $batch->uploader->name }}@endif</p>
+                    <p class="text-xs text-slate-500">Uploaded {{ $batch->created_at?->format(config('zenvanta.display.datetime')) }}@if ($batch->uploader) by {{ $batch->uploader->name }}@endif</p>
                 </div>
                 <span class="badge {{ $statusStyle($batch->status) }}">{{ $batch->status->label() }}</span>
             </div>
@@ -155,9 +155,27 @@
                 {{-- completion --}}
                 @if ($batch->status === ImportStatus::Completed)
                     <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status">
-                        Import finished @if ($batch->finished_at) at {{ $batch->finished_at->format(config('formezy.display.datetime')) }}@endif.
+                        Import finished @if ($batch->finished_at) at {{ $batch->finished_at->format(config('zenvanta.display.datetime')) }}@endif.
                         @if ($batch->error_count > 0) {{ number_format($batch->error_count) }} row(s) were rejected and skipped. @endif
                     </div>
+
+                    @if ($standing !== null && $standing['total'] > 0)
+                        <div class="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
+                            <p>
+                                This import made {{ number_format($standing['total']) }} record(s):
+                                {{ number_format($standing['draft']) }} draft (ready to send){{ $standing['not_ready'] > 0 ? ', '.number_format($standing['not_ready']).' not ready yet' : '' }},
+                                {{ number_format($standing['pending']) }} waiting for approval, {{ number_format($standing['approved']) }} approved{{ $standing['rejected'] > 0 ? ', '.number_format($standing['rejected']).' rejected' : '' }}.
+                            </p>
+                            @if ($sentNotice !== '')
+                                <p class="mt-1 font-medium text-slate-900">{{ $sentNotice }}</p>
+                                @if ($sentProblems !== [])
+                                    <ul class="mt-1 list-disc pl-5 text-slate-600">
+                                        @foreach ($sentProblems as $problem) <li>{{ $problem }}</li> @endforeach
+                                    </ul>
+                                @endif
+                            @endif
+                        </div>
+                    @endif
                 @endif
 
                 {{-- actions --}}
@@ -174,6 +192,9 @@
                     @endif
                     @if ($batch->error_count > 0)
                         <a href="{{ route('imports.errors', $batch->id) }}" class="btn-secondary">Download error report (.xlsx)</a>
+                    @endif
+                    @if ($batch->status === ImportStatus::Completed && $standing !== null && $standing['draft'] + $standing['not_ready'] > 0)
+                        <button type="button" wire:click="sendForApproval" wire:confirm="Send this import's drafts for approval?" class="btn-primary" wire:loading.attr="disabled">Send {{ number_format($standing['draft']) }} for approval</button>
                     @endif
                     @if (in_array($batch->status, [ImportStatus::Completed, ImportStatus::Cancelled], true))
                         <button type="button" wire:click="newImport" class="btn-primary">Import another file</button>
@@ -267,7 +288,7 @@
                         @foreach ($history as $past)
                             <tr wire:key="h-{{ $past->id }}">
                                 <td class="max-w-xs truncate">{{ $past->original_filename }}</td>
-                                <td class="whitespace-nowrap">{{ $past->created_at?->format(config('formezy.display.datetime')) }}</td>
+                                <td class="whitespace-nowrap">{{ $past->created_at?->format(config('zenvanta.display.datetime')) }}</td>
                                 <td>{{ $past->uploader?->name }}</td>
                                 <td><span class="badge {{ $statusStyle($past->status) }}">{{ $past->status->label() }}</span></td>
                                 <td class="text-right tabular-nums">{{ number_format($past->created_count) }} / {{ number_format($past->updated_count) }} / {{ number_format($past->error_count) }}</td>

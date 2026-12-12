@@ -3,6 +3,7 @@
 namespace App\Modules\Sales\Models;
 
 use App\Models\User;
+use App\Modules\Portal\Models\PortalUser;
 use App\Modules\Sales\Enums\QuotationState;
 use App\Modules\Shared\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,7 @@ use LogicException;
  * @property QuotationState $to_state
  * @property string|null $comment
  * @property int|null $actor_id
+ * @property int|null $portal_user_id
  * @property Carbon $created_at
  */
 class QuotationStateEntry extends Model
@@ -44,6 +46,26 @@ class QuotationStateEntry extends Model
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');
+    }
+
+    /**
+     * The customer's own person, when the customer answered through the portal (then `actor_id` is null).
+     *
+     * @return BelongsTo<PortalUser, $this>
+     */
+    public function portalUser(): BelongsTo
+    {
+        return $this->belongsTo(PortalUser::class, 'portal_user_id');
+    }
+
+    /** Who made this move, as the history shows it. A set id always has its row: portal accounts are never deleted, and a deleted user's id is set to null. */
+    public function byWhom(): string
+    {
+        if ($this->portal_user_id !== null) {
+            return $this->portalUser->name.' (customer, through the portal)';
+        }
+
+        return $this->actor_id === null ? 'System' : $this->actor->name;
     }
 
     public function label(): string

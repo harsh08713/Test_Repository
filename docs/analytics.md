@@ -45,5 +45,5 @@ New form `analytics` (`view`, `export`): Company Admin / Super Admin, Accounts, 
 * The brief's image shows a revenue **target** line and a per-industry "% vs last year"; there are no revenue targets by industry, so the trend has no target and cards compare with the previous period instead.
 * Revenue by industry depends on items being given an industry; existing items stay "Unassigned" until someone sets it.
 * Snapshots are not shown as a history chart yet; they are stored for it.
-* `/dashboard` is unchanged (sales dashboard); the executive view is a separate menu entry.
+* `/dashboard` is the Today board ([dashboards.md](dashboards.md)) above the sales dashboard; the executive view is a separate menu entry.
 * The demo company is flagged with a "Demo data" badge (company setting `system.demo_data`).

@@ -20,9 +20,11 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="m-search" class="sr-only">Search</label>
-                <input id="m-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Search…" class="input max-w-xs">
+            <x-filters :values="[$filter, $status]" id="master-filters">
+                <x-slot:primary>
+                    <label for="m-search" class="sr-only">Search</label>
+                    <input id="m-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Search…" class="input max-w-xs">
+                </x-slot:primary>
 
                 @if ($filterLabel)
                     <label for="m-filter" class="sr-only">{{ $filterLabel }}</label>
@@ -40,7 +42,7 @@
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                 </select>
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

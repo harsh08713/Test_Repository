@@ -5,7 +5,7 @@ namespace App\Modules\Shared\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 
 /**
- * The web app manifest: what a phone or tablet needs to install FormEzy as an app (name, icons, where it opens, how it looks).
+ * The web app manifest: what a phone or tablet needs to install ZenVanta as an app (name, icons, where it opens, how it looks).
  *
  * It is public on purpose — a browser fetches it without a session — so it holds nothing about a company, a user or a record: only
  * the product name from the configuration, fixed icons and a few starting points. A starting point the person has no right to
@@ -35,14 +35,16 @@ class WebManifestController
             'id' => url('/'),
             'name' => $name,
             'short_name' => mb_substr($name, 0, 12),
-            'description' => 'Masters, CRM and marketing for the plant, the office and the field.',
+            'description' => config('zenvanta.brand.product').': CRM, operations and finance for the plant, the office and the field.',
             'start_url' => url('/dashboard').'?source=pwa',
             'scope' => url('/'),
             'display' => 'standalone',
             'display_override' => ['standalone', 'minimal-ui'],
+            // opening the app (or a link into it) brings the window already open to the front instead of starting a second copy
+            'launch_handler' => ['client_mode' => ['navigate-existing', 'auto']],
             'orientation' => 'any',
-            'background_color' => '#1f252b',
-            'theme_color' => '#1f252b',
+            'background_color' => '#021226',
+            'theme_color' => '#021226',
             'lang' => 'en',
             'categories' => ['business', 'productivity'],
             'icons' => $icons,

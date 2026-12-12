@@ -7,70 +7,55 @@
 /* Enums carry badge class strings (e.g. ApprovalStatus::badge()). */
 @source '../../app/Modules/**/Enums/*.php';
 
+/*
+ * ZenVanta design system — "enterprise" look: deep navy navigation, royal blue for actions, teal and green as the accent,
+ * soft white cards on a cool grey canvas. Every screen takes its colours, corners and shadows from these tokens and the
+ * shared utilities below (btn-*, input, card, badge, data-table), so a change here restyles every module at once.
+ * Inter is bundled with the build (imported in resources/js/app.js: no font request leaves the site; the service worker keeps it).
+ */
+
 @theme {
-    /* Plant-floor look: system UI fonts (what Windows ERP users already read all day), steel blue, charcoal. */
-    --font-sans: 'Segoe UI', 'Helvetica Neue', Arial, Roboto, ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, ui-sans-serif, system-ui, sans-serif;
 
-    /* Brand: steel blue. 600 is the action colour (white text on it is about 7:1). */
-    --color-brand-50: #eef3f8;
-    --color-brand-100: #d9e4ef;
-    --color-brand-200: #b3c9de;
-    --color-brand-500: #3a6ea5;
-    --color-brand-600: #1f5a8f;
-    --color-brand-700: #174772;
-    --color-brand-800: #123a5e;
+    /* Brand: the ZenVanta blue. 600 is the action colour (white text on it is AA for every size). */
+    --color-brand-50: #edf5ff;
+    --color-brand-100: #d8e8fe;
+    --color-brand-200: #b6d3fd;
+    --color-brand-300: #85b5fb;
+    --color-brand-400: #4f92f6;
+    --color-brand-500: #2273ec;
+    --color-brand-600: #0b5cd9;
+    --color-brand-700: #0a4ab0;
+    --color-brand-800: #0d3f8c;
+    --color-brand-900: #0f376f;
 
-    /* Sidebar: charcoal steel. */
-    --color-navy-800: #2b333b;
-    --color-navy-900: #1f252b;
+    /* Navigation: the ZenVanta navy. */
+    --color-navy-700: #0f3a63;
+    --color-navy-800: #08294a;
+    --color-navy-900: #041c36;
+    --color-navy-950: #021226;
 
-    /* Safety amber, kept for attention (the focus ring, the current menu item), never for decoration. */
-    --color-safety-500: #d98a00;
+    /* The accent: the logo's teal and green, for the current menu item and the focus ring — never as a text background. */
+    --color-accent-400: #2fc795;
+    --color-accent-500: #109c8a;
+    --color-accent-600: #047a86;
+    --color-safety-500: #f97316;
 
-    /* Status colours stay in the plant palette: what Tailwind calls sky is steel blue, indigo is teal-grey, violet is graphite.
-       (Green, amber and red keep their usual meaning: done, waiting, stopped.) */
-    --color-sky-50: #eef3f8;
-    --color-sky-100: #d9e4ef;
-    --color-sky-200: #b3c9de;
-    --color-sky-300: #8aaccb;
-    --color-sky-400: #5f8cb7;
-    --color-sky-500: #3a6ea5;
-    --color-sky-600: #1f5a8f;
-    --color-sky-700: #174772;
-    --color-sky-800: #123a5e;
-    --color-sky-900: #0e2d49;
-    --color-indigo-50: #eaf4f3;
-    --color-indigo-100: #d2e7e5;
-    --color-indigo-200: #a8d0cc;
-    --color-indigo-300: #7bb5af;
-    --color-indigo-400: #4f9a93;
-    --color-indigo-500: #2f7f78;
-    --color-indigo-600: #25665f;
-    --color-indigo-700: #1e524d;
-    --color-indigo-800: #194340;
-    --color-indigo-900: #143532;
-    --color-violet-50: #f1f2f4;
-    --color-violet-100: #e1e4e8;
-    --color-violet-200: #c6ccd4;
-    --color-violet-300: #a5aeb9;
-    --color-violet-400: #7d8896;
-    --color-violet-500: #5d6a79;
-    --color-violet-600: #4a5563;
-    --color-violet-700: #3c4551;
-    --color-violet-800: #2f3640;
-    --color-violet-900: #232930;
+    /* The page canvas behind the cards. */
+    --color-canvas: #f4f6fb;
 
-    /* Flat, small corners and quiet shadows: a working tool, not a showcase. */
-    --radius-sm: 0.125rem;
-    --radius-md: 0.1875rem;
-    --radius-lg: 0.25rem;
-    --radius-xl: 0.3125rem;
-    --radius-2xl: 0.375rem;
-    --shadow-sm: 0 1px 1px rgb(15 23 42 / 0.06);
-    --shadow-md: 0 1px 3px rgb(15 23 42 / 0.12);
-    --shadow-lg: 0 2px 6px rgb(15 23 42 / 0.14);
-    --shadow-xl: 0 4px 12px rgb(15 23 42 / 0.16);
-    --shadow-2xl: 0 6px 16px rgb(15 23 42 / 0.18);
+    /* Soft corners and layered, low shadows. */
+    --radius-sm: 0.3125rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.625rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 1rem;
+    --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+    --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+    --shadow-md: 0 2px 4px -1px rgb(16 24 40 / 0.06), 0 4px 8px -2px rgb(16 24 40 / 0.08);
+    --shadow-lg: 0 4px 6px -2px rgb(16 24 40 / 0.05), 0 12px 16px -4px rgb(16 24 40 / 0.1);
+    --shadow-xl: 0 8px 8px -4px rgb(16 24 40 / 0.04), 0 20px 24px -4px rgb(16 24 40 / 0.1);
+    --shadow-2xl: 0 24px 48px -12px rgb(16 24 40 / 0.22);
 }
 
 @layer base {
@@ -80,6 +65,28 @@
 
     html {
         font-size: 15px;
+        font-feature-settings: 'cv11', 'ss01';
+        background-color: var(--color-canvas);
+    }
+
+    /* Page headings: every screen writes `text-2xl font-semibold text-slate-900`; give them a tighter, heavier title look. */
+    h1.text-2xl,
+    h1.text-xl {
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--color-slate-900);
+    }
+
+    /* Figures line up in columns. */
+    td,
+    th,
+    [data-value] {
+        font-variant-numeric: tabular-nums;
+    }
+
+    ::selection {
+        background: var(--color-brand-100);
+        color: var(--color-brand-900);
     }
 
     /* A grid cell may shrink below its widest content, so one wide table or label cannot push the page sideways on a phone. */
@@ -88,7 +95,7 @@
     }
 
     :focus-visible {
-        outline: 2px solid var(--color-safety-500);
+        outline: 2px solid var(--color-accent-500);
         outline-offset: 2px;
     }
 
@@ -139,55 +146,55 @@
  * @apply reference utilities, and so views can combine them with variants such as `hover:`.
  */
 @utility btn {
-    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold transition
-        focus:outline-none focus-visible:ring-2 focus-visible:ring-safety-500 focus-visible:ring-offset-1
-        disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition
+        duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2
+        disabled:cursor-not-allowed disabled:opacity-50 active:translate-y-px;
 }
 
 @utility btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700;
+    @apply btn bg-brand-600 text-white shadow-xs ring-1 ring-brand-700/20 ring-inset hover:bg-brand-700 hover:shadow-md;
 }
 
 @utility btn-secondary {
-    @apply btn border border-slate-400 bg-white text-slate-800 hover:bg-slate-100;
+    @apply btn border border-slate-300 bg-white text-slate-700 shadow-xs hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900;
 }
 
 @utility btn-danger {
-    @apply btn bg-rose-700 text-white shadow-sm hover:bg-rose-800;
+    @apply btn bg-rose-600 text-white shadow-xs hover:bg-rose-700;
 }
 
 @utility btn-ghost {
-    @apply btn text-slate-600 hover:bg-slate-100;
+    @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900;
 }
 
 @utility btn-sm {
-    @apply px-2.5 py-1 text-xs;
+    @apply rounded-md px-2.5 py-1 text-xs;
 }
 
 @utility label {
-    @apply mb-1 block text-sm font-semibold text-slate-700;
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
 }
 
 @utility input {
-    @apply block w-full rounded-md border border-slate-400 bg-white px-3 py-1.5 text-sm text-slate-900
-        placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/40
-        disabled:bg-slate-100 disabled:text-slate-500;
+    @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs transition
+        placeholder:text-slate-400 hover:border-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15
+        disabled:bg-slate-50 disabled:text-slate-500 disabled:shadow-none;
 }
 
 @utility help {
-    @apply mt-1 text-xs text-slate-600;
+    @apply mt-1.5 text-xs text-slate-500;
 }
 
 @utility error {
-    @apply mt-1 text-xs font-semibold text-rose-700;
+    @apply mt-1.5 text-xs font-medium text-rose-600;
 }
 
 @utility card {
-    @apply rounded-md border border-slate-300 bg-white shadow-sm;
+    @apply rounded-xl border border-slate-200/80 bg-white shadow-sm;
 }
 
 @utility card-header {
-    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-300 bg-slate-50 px-5 py-3;
+    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-t-xl border-b border-slate-100 bg-white px-5 py-3.5;
 }
 
 @utility card-body {
@@ -199,21 +206,21 @@
 }
 
 @utility badge {
-    @apply inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-semibold;
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-current/10 ring-inset;
 }
 
 /* The follow-up calendar (FullCalendar brings its own styles; these make it sit with the rest of the app). */
 .followup-calendar {
     --fc-border-color: #e2e8f0;
-    --fc-today-bg-color: #eef3f8;
+    --fc-today-bg-color: #eff4ff;
     --fc-now-indicator-color: #e11d48;
     --fc-button-bg-color: #ffffff;
     --fc-button-border-color: #cbd5e1;
     --fc-button-text-color: #334155;
     --fc-button-hover-bg-color: #f8fafc;
     --fc-button-hover-border-color: #cbd5e1;
-    --fc-button-active-bg-color: #1f5a8f;
-    --fc-button-active-border-color: #1f5a8f;
+    --fc-button-active-bg-color: #2453e0;
+    --fc-button-active-border-color: #2453e0;
     --fc-list-event-hover-bg-color: #f8fafc;
     font-size: 0.8125rem;
 }
@@ -273,16 +280,25 @@
 /* Data tables: structural selectors, so a component layer rather than a utility. */
 @layer components {
     .data-table {
-        @apply min-w-full divide-y divide-slate-300 text-sm;
+        @apply min-w-full divide-y divide-slate-200 text-sm;
     }
     .data-table th {
-        @apply bg-slate-100 px-3 py-2 text-left text-xs font-bold uppercase tracking-wide text-slate-600;
+        @apply bg-slate-50/80 px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 first:pl-4 last:pr-4;
     }
     .data-table td {
-        @apply px-3 py-2 align-middle text-slate-800;
+        @apply px-3 py-3 align-middle text-slate-700 first:pl-4 last:pr-4;
     }
     .data-table tbody tr {
-        @apply border-t border-slate-200 even:bg-slate-50/50 hover:bg-brand-50;
+        @apply border-t border-slate-100 transition-colors hover:bg-brand-50/50;
+    }
+    /* Right-aligned cells hold figures: on a wide screen keep "₹1.51 L" on one line (narrower, a table must still fit). */
+    @media (min-width: 1280px) {
+        .data-table td.text-right {
+            @apply whitespace-nowrap;
+        }
+    }
+    .data-table a:not(.btn, .btn-primary, .btn-secondary, .btn-sm) {
+        @apply font-medium;
     }
 }
 
@@ -319,6 +335,58 @@
     }
 }
 
+/*
+ * The tabs at the bottom of a phone or tablet screen (layouts/partials/app-tabs, under 1024 px). --app-bottom is how much of the bottom edge they cover,
+ * the home bar included: the page's last line, a field scrolled into view and the offline / update bars all stay above it. While the on-screen keyboard
+ * is up (resources/js/ui.js marks <html class="typing">) the tabs step aside, or they would ride up over the field being typed in.
+ */
+.app-main {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.app-bars {
+    bottom: 0;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 1023px) {
+    html:has(#app-tabs) {
+        --app-bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px));
+        scroll-padding-bottom: var(--app-bottom);
+    }
+
+    html.typing:has(#app-tabs) {
+        --app-bottom: 0px;
+    }
+
+    html.typing #app-tabs {
+        display: none;
+    }
+
+    html:has(#app-tabs) .app-main {
+        padding-bottom: calc(1.5rem + var(--app-bottom));
+    }
+
+    html:has(#app-tabs) .app-bars {
+        bottom: var(--app-bottom);
+        padding-bottom: 0.75rem;
+    }
+
+    html.typing:has(#app-tabs) .app-bars {
+        bottom: 0;
+        padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* A list's filters on a phone (components/filters): each field fills its half of the two-column panel, whatever width it is given from tablet width up. */
+@media (max-width: 639px) {
+    .filters-panel > :not(.sr-only),
+    .filters-panel > div > .input {
+        width: 100%;
+        max-width: none;
+    }
+}
+
 /* A narrow table on a phone: one card per row, each value named by its column heading (see resources/js/ui.js). */
 @media (max-width: 639px) {
     .table-wrap:has(> table.data-table.stacked) {
@@ -341,10 +409,11 @@
 
     .data-table.stacked tbody tr {
         display: block;
-        margin-bottom: 0.5rem;
-        border: 1px solid var(--color-slate-300);
-        border-radius: var(--radius-md);
+        margin-bottom: 0.625rem;
+        border: 1px solid var(--color-slate-200);
+        border-radius: var(--radius-xl);
         background: #fff;
+        box-shadow: var(--shadow-xs);
     }
 
     .data-table.stacked td {

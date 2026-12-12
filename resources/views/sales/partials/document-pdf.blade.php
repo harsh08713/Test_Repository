@@ -68,6 +68,22 @@
         </tr>
     </table>
 
+    @if ($isInvoice && ($einvoice ?? null))
+        {{-- an e-invoice: the IRN and acknowledgement, and the portal's signed QR code exactly as it was given --}}
+        <table class="box" style="margin-top: 8px">
+            <tr>
+                <td style="vertical-align: top">
+                    <div><strong>e-Invoice</strong></div>
+                    <div>IRN: <span class="mono" style="font-size: 8px">{{ $einvoice->irn }}</span></div>
+                    <div>Ack. No.: <span class="mono">{{ $einvoice->ack_no }}</span> &nbsp; Ack. Date: {{ $einvoice->ack_date?->format('d-m-Y H:i') }}</div>
+                </td>
+                @if ($einvoiceQr ?? null)
+                    <td style="width: 36mm; text-align: right"><img src="{{ $einvoiceQr }}" alt="e-invoice QR code" style="width: 34mm; height: 34mm"></td>
+                @endif
+            </tr>
+        </table>
+    @endif
+
     <table style="margin-top: 10px">
         <tr>
             <td style="width: 50%; padding-right: 6px;">

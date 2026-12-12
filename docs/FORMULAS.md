@@ -181,6 +181,20 @@ Any denominator = 0 → `null`, shown as "—" with tooltip "No data for period"
 | 2026-10-18 | §3, §4, Pareto | – → v1 | first implementation (Loss Intelligence L4) | pending owner review |
 | 2026-10-18 | budget variance, profitability | – → v1 | first implementation (Loss Intelligence L5) | pending owner review |
 
+## Stock counts (I1)
+
+| Key | Rule as built | Where |
+|---|---|---|
+| `stock_count.difference` | counted − book, per line, in the item's base unit (3 dp); none until counted | `StockCountFigures::DIFFERENCE_SQL` |
+| `stock_count.value` | difference × the line's unit cost (the pool's average when the line was made — value ÷ quantity, half up to 4 dp — else the standard cost, else a typed cost), `ROUND(…, 2)`: half away from zero; none without a cost. An estimate: a shortage is posted at the pool's average when posted | `StockCountFigures::VALUE_SQL` |
+| `stock_count.gross_variance` | Σ shortage values (as positive) + Σ excess values — what a value-based approval level compares | `StockCountFigures::summary()`, `StockCount::approvalAmount()` |
+| `stock_count.accuracy` | (counted lines − lines with a difference) ÷ counted lines × 100, half up to 1 dp; none before a line is counted | `StockCountFigures::summary()` |
+| Recount suggestion | a counted line where book = 0 and counted > 0, or \|difference\| × 100 > book × `stock_count.recount_percent` | `StockCountFigures::needingRecount()` |
+
+| Date | Key | Old → new | Reason | Approved by |
+|---|---|---|---|---|
+| 2026-11-24 | stock_count.* | – → v1 | first implementation (I1) | pending owner review |
+
 ## Maintenance (M1)
 
 | Figure | Formula | Where |
@@ -190,3 +204,69 @@ Any denominator = 0 → `null`, shown as "—" with tooltip "No data for period"
 | Mean time to repair (MTTR) | total downtime ÷ number of those breakdowns (blank with none) | `MaintenanceFigures::forAsset` |
 | Next due date of a schedule | the day the job was done + N days / weeks / months (month ends: 31 Jan + 1 month = 28 Feb) | `MaintenancePlan::dueAfter` |
 | Spare-part value | what the stock ledger says the part issues were valued at (moving average at the time) | `MaintenanceFigures::partsValue` |
+
+## Module dashboards (DB1)
+
+| Figure | Formula | Where |
+|---|---|---|
+| `abc_class` | items with stock on hand ranked by its value, most valuable first (ties by item id); an item is **A** while the value of the items ranked before it is below `inventory.abc_a_percent` (80) % of the total, **B** below `inventory.abc_b_percent` (95) %, otherwise **C** — so the item that crosses a line stays in the class above; nothing has value → all C | `StockClassification::abc()` |
+| `fsn_class` | out = Σ \|quantity\| of issues and transfers out in the last `inventory.fsn_days` (90) days; out = 0 → **non-moving**; out × 100 ≥ on hand × `inventory.fsn_fast_percent` (100) → **fast**; otherwise **slow** | `StockClassification::fsn()` |
+| Yield by item (a period) | Σ good ÷ (Σ good + Σ rejected) × 100 of the output reported in the period, per item (2 dp, half up); never added across items | `ProductionDashboard` |
+| Order price against standard | price per base unit = line amount ÷ base quantity; per unit = price − the item's current standard cost; on the line = amount − standard × base quantity (2 dp, half away from zero); lines of items with no standard cost are left out | `PurchaseDashboard` |
+| Received value (a period) | Σ accepted base quantity × the receipt line's cost per base unit, approved receipts dated in the period | `PurchaseDashboard` |
+| Late (production / maintenance / job work) | not finished and planned end / due date / expected return before today | `scopeLate` on each model |
+
+| Date | Key | Old → new | Reason | Approved by |
+|---|---|---|---|---|
+| 2026-11-24 | abc_class, fsn_class, dashboard figures | – → v1 | first implementation (DB1) | pending owner review |
+
+## Calls (CL1)
+
+| Figure | Formula | Where |
+|---|---|---|
+| Talk time | Σ seconds of connected calls (a call that did not connect is kept with 0) | `CallFigures::totals` / `byPerson` |
+| Average call | talk time ÷ connected calls that lasted any time (whole seconds, rounded down); none → blank | `CallFigures` |
+| Missed | received calls missed or rejected; an outgoing call that did not connect is "not answered" (not answered, busy, rejected) | `CallFigures` |
+| To call back | a received call missed or rejected in the last `calls.missed_window_days` (3) days with no later **connected** call with the same number by anyone in the company, as of now | `PhoneCall::scopeToReturn` |
+| Time between calls (the brochure's "idle time") | per person and day: end of the last call (start + talk time) − start of the first call − talk time that day, never below 0; summed over the days | `CallFigures::byPerson` |
+| Review score | Σ(weight × factor) ÷ Σ(weight of the checks that applied) × 100, factor done 1 / partly 0.5 / not done 0, "does not apply" left out; 2 dp, half up; nothing applied → blank | `CallFigures::score` |
+| Check done % | average of 100 / 50 / 0 over the reviews that rated the check (not "does not apply") | `CallFigures::quality` |
+
+| Date | Key | Old → new | Reason | Approved by |
+|---|---|---|---|---|
+| 2026-11-25 | call figures, review score | – → v1 | first implementation (CL1) | pending owner review |
+
+## Purchase returns (PR1)
+
+| Figure | Formula | Where |
+|---|---|---|
+| Returnable of a receipt line | accepted (or rejected) quantity − Σ quantity of that line and kind on returns that are **pending or approved** (drafts and sent-back returns reserve nothing); goods from stock also ≤ what is on hand at the branch in that batch | `PurchaseReturnService::returnable` / `preview` |
+| Line value (the debit) | base quantity × the receipt line's cost per base unit (the order's rate ÷ the unit factor), half up to the paisa; before GST | `PurchaseReturnService::preview` |
+| Value leaving stock | the pool's moving average × quantity, like every outflow — it can differ from the debit when other receipts moved the average | `StockService::returnToSupplier` |
+
+| Date | Key | Old → new | Reason | Approved by |
+|---|---|---|---|---|
+| 2026-11-26 | purchase return value | – → v1 | first implementation (PR1) | pending owner review |
+
+## Supplier quotations (PQ2)
+
+| Figure | Formula | Where |
+|---|---|---|
+| Valid quotation | the supplier quoted and its valid-until date (if any) is today or later | `RfqComparison::compare` |
+| Line amount | quantity of the line × the quoted rate, half up to the paisa (the purchase order's rounding) | `RfqComparison::amount` |
+| Lowest valid rate | the smallest rate among valid quotations of the line (ties: every supplier at it is lowest); kept on the line when it is decided | `RfqComparison::compare`, `rfq_items.lowest_rate` |
+| % above the lowest | (rate − lowest) ÷ lowest × 100, one decimal | `RfqComparison::compare` |
+
+## Deliveries (DL1)
+
+| Figure | Formula | Where |
+|---|---|---|
+| Time to deliver | delivered − dispatched, in hours (one decimal) and as days + hours; only a delivered shipment that was dispatched | `ShipmentFigures::hours` / `took`, `HOURS_SQL` |
+| On time | delivered on or before the promised date (the date, not the hour) | `ShipmentFigures::onTime`, `ON_TIME_SQL` |
+| Late | still on its way (booked … failed attempt) and the promised date is before today; days late = days since the promised date | `Shipment::scopeLate`, `ShipmentFigures::daysLate` |
+| Carrier on-time share | on time ÷ delivered, of shipments dispatched in the period, one decimal | `ShipmentFigures::byCarrier` |
+
+| Date | Key | Old → new | Reason | Approved by |
+|---|---|---|---|---|
+| 2026-11-28 | supplier quotation comparison | – → v1 | first implementation (PQ2) | pending owner review |
+| 2026-11-30 | delivery time and on time | – → v1 | first implementation (DL1) | pending owner review |

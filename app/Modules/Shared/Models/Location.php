@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\UsePolicy;
  * @property string|null $city
  * @property string|null $state
  * @property string|null $state_code
+ * @property string|null $gstin the branch's own GST registration (null: see GstRegistrations)
  * @property string|null $pin_code
  * @property string|null $phone
  * @property string|null $email
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\Attributes\UsePolicy;
  * @property string|null $longitude
  */
 #[Fillable([
-    'code', 'name', 'address_line1', 'address_line2', 'city', 'state', 'state_code', 'pin_code',
+    'code', 'name', 'address_line1', 'address_line2', 'city', 'state', 'state_code', 'gstin', 'pin_code',
     'phone', 'email', 'latitude', 'longitude', 'status', 'remarks',
 ])]
 #[UsePolicy(LocationPolicy::class)]

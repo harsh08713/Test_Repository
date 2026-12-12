@@ -7,7 +7,9 @@ use App\Modules\Production\Policies\ProductionOrderPolicy;
 use App\Modules\Shared\Models\Concerns\BelongsToLocation;
 use App\Modules\Shared\Models\Concerns\ValidatesParentCompany;
 use App\Modules\Shared\Models\TenantModel;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -98,6 +100,23 @@ class ProductionOrder extends TenantModel
     public function isFinished(): bool
     {
         return in_array($this->state, ['completed', 'cancelled'], true);
+    }
+
+    /**
+     * Orders not finished whose planned end date has passed (a draft too: it is late being planned). The one definition of "late": the order list's
+     * filter and the dashboards both use it, so a count and the list behind it can never disagree.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeLate(Builder $query, CarbonInterface $today): Builder
+    {
+        return $query->whereIn($this->qualifyColumn('state'), ['draft', 'released', 'in_progress'])->where($this->qualifyColumn('planned_end'), '<', $today->toDateString());
+    }
+
+    public function isLate(?CarbonInterface $today = null): bool
+    {
+        return ! $this->isFinished() && $this->planned_end->toDateString() < ($today ?? now())->toDateString();
     }
 
     protected function companyScopedParents(): array

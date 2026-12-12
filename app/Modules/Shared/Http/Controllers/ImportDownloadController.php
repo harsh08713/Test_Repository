@@ -31,6 +31,12 @@ class ImportDownloadController
 
         $importer = $this->importers->get($batch->importer);
 
-        return Excel::download(new ImportErrorReportExport($batch, $importer), Str::slug($importer->key()).'-import-errors-'.$batch->id.'.xlsx');
+        $response = Excel::download(new ImportErrorReportExport($batch, $importer), Str::slug($importer->key()).'-import-errors-'.$batch->id.'.xlsx');
+
+        // the rows people uploaded: never in a shared cache (a file response is public by default)
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
     }
 }

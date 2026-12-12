@@ -4,9 +4,14 @@
             <h1 class="text-2xl font-semibold text-slate-900">Items</h1>
             <p class="mt-1 text-sm text-slate-500">Purchase starts an item, Inventory completes it, Accounts approves it. Only approved, active items can be used in transactions.</p>
         </div>
-        @if ($canCreate)
-            <a href="{{ route('masters.items.create') }}" wire:navigate class="btn-primary">Add item</a>
-        @endif
+        <div class="flex flex-wrap items-center gap-2">
+            @can('item.import')
+                <a href="{{ route('masters.items.import') }}" wire:navigate class="btn-secondary"><x-icon name="upload" class="size-4" /> Import from Excel</a>
+            @endcan
+            @if ($canCreate)
+                <a href="{{ route('masters.items.create') }}" wire:navigate class="btn-primary">Add item</a>
+            @endif
+        </div>
     </div>
 
     @if (session('status'))
@@ -27,9 +32,11 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="i-search" class="sr-only">Search</label>
-                <input id="i-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Search code, name, alias or HSN…" class="input max-w-xs">
+            <x-filters :values="[$group, $status]" id="item-filters">
+                <x-slot:primary>
+                    <label for="i-search" class="sr-only">Search</label>
+                    <input id="i-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Search code, name, alias or HSN…" class="input max-w-xs">
+                </x-slot:primary>
 
                 <label for="i-group" class="sr-only">Item group</label>
                 <select id="i-group" wire:model.live="group" class="input w-52">
@@ -43,7 +50,7 @@
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                 </select>
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

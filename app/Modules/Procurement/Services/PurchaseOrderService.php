@@ -43,6 +43,7 @@ final class PurchaseOrderService
         private readonly LedgerLookup $ledgers,
         private readonly ItemLookup $items,
         private readonly UomConverter $units,
+        private readonly RequisitionFigures $requisitions,
     ) {}
 
     /**
@@ -57,6 +58,7 @@ final class PurchaseOrderService
 
         return DB::transaction(function () use ($data, $actor) {
             $number = $this->numbers->next(DocumentType::PurchaseOrder, $data['location_id'], now()->startOfDay());
+            $this->holdRequisitions($data['lines'], $data['location_id'], $actor, null);   // after the number, before anything is written: a refusal rolls the number back
 
             $po = new PurchaseOrder;
             $po->forceFill([
@@ -89,6 +91,7 @@ final class PurchaseOrderService
             }
 
             $data = $this->validated($input, $actor, $fresh);
+            $this->holdRequisitions($data['lines'], $data['location_id'], $actor, (int) $fresh->getKey());   // before the old lines are touched: always order → requisition lock → lines
 
             $fresh->items()->get()->each->forceDelete();   // outright, not soft: the old lines must free their unique keys (line number, source line)
             $fresh->forceFill(['location_id' => $data['location_id'], 'updated_by' => $actor->getKey()] + $data['header'])->save();
@@ -180,9 +183,117 @@ final class PurchaseOrderService
             if ($this->items->usable((int) $line->item_id) === null) {
                 return "Line {$line->line_no} ({$line->item_name}) is no longer an approved, active item.";
             }
+
+            if ($line->purchase_requisition_item_id !== null) {
+                $requisition = DB::table('purchase_requisition_items as ri')->join('purchase_requisitions as r', 'r.id', '=', 'ri.purchase_requisition_id')
+                    ->where('ri.id', $line->purchase_requisition_item_id)->first(['r.requisition_number', 'r.approval_status', 'r.state']);
+
+                if ($requisition === null || $requisition->approval_status !== 'approved' || $requisition->state !== 'open') {
+                    return "Line {$line->line_no} ({$line->item_name}) was ordered for requisition ".($requisition->requisition_number ?? '').', which is no longer open: change the order so the line is not for a requisition.';
+                }
+            }
         }
 
         return null;
+    }
+
+    /**
+     * The requisition lines an order's lines buy, checked for what a person may not break: each one belongs to an **approved, open requisition of this company
+     * at the order's branch**, is **the item the order line buys**, is named **once** on the order, and the order takes **no more than is still open** (the requisition's
+     * quantity less what other live orders hold — RequisitionFigures). The person must be able to see requisitions. Returns the message per line index.
+     *
+     * `$lock` is for use inside the transaction that already holds the requisitions' row locks: the order lines are then read with a locking read.
+     *
+     * @param  list<array<string, mixed>>  $lines  as built by `validated()` (item_id, base_quantity, purchase_requisition_item_id)
+     * @return array<int, string>
+     */
+    private function linkProblems(array $lines, int $locationId, User $actor, ?int $exceptOrderId, bool $lock): array
+    {
+        $links = [];
+
+        foreach ($lines as $i => $line) {
+            if (($line['purchase_requisition_item_id'] ?? null) !== null) {
+                $links[$i] = (int) $line['purchase_requisition_item_id'];
+            }
+        }
+
+        if ($links === []) {
+            return [];
+        }
+
+        if (! $actor->can('purchase_requisition.view')) {
+            return array_map(fn () => 'You cannot see requisitions, so you cannot order against one.', $links);
+        }
+
+        $found = DB::table('purchase_requisition_items as ri')->join('purchase_requisitions as r', 'r.id', '=', 'ri.purchase_requisition_id')
+            ->where('r.company_id', (int) $this->tenant->activeCompanyId())->whereIn('ri.id', array_values($links))->whereNull('ri.deleted_at')->whereNull('r.deleted_at')
+            ->get(['ri.id', 'ri.item_id', 'ri.base_quantity', 'r.requisition_number', 'r.location_id', 'r.approval_status', 'r.state'])->keyBy('id');
+        $held = $this->requisitions->onOrders(array_values($links), $exceptOrderId, $lock);
+        $problems = [];
+        $taken = [];
+
+        foreach ($links as $i => $linkId) {
+            $ri = $found[$linkId] ?? null;
+
+            if ($ri === null) {
+                $problems[$i] = 'That requisition line does not exist.';
+            } elseif ($ri->approval_status !== 'approved' || $ri->state !== 'open') {
+                $problems[$i] = "Requisition {$ri->requisition_number} is not approved and open, so it cannot be ordered.";
+            } elseif ((int) $ri->location_id !== $locationId) {
+                $problems[$i] = "Requisition {$ri->requisition_number} is for another branch than this order.";
+            } elseif ((int) $ri->item_id !== (int) $lines[$i]['item_id']) {
+                $problems[$i] = "This is not the item requisition {$ri->requisition_number} asked for.";
+            } elseif (isset($taken[$linkId])) {
+                $problems[$i] = 'This requisition line is already on line '.($taken[$linkId] + 1).' of the order: order it once.';
+            } else {
+                $taken[$linkId] = $i;
+                $open = RequisitionFigures::openOf((string) $ri->base_quantity, bcadd($held[$linkId]['approved'] ?? '0', $held[$linkId]['waiting'] ?? '0', 3));
+
+                if (bccomp((string) $lines[$i]['base_quantity'], $open, 3) > 0) {
+                    $problems[$i] = "Only {$this->trim($open)} (in the item’s base unit) of this requisition line is still open to order; the line takes {$this->trim((string) $lines[$i]['base_quantity'])}.";
+                }
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Take the row lock of every requisition the order's lines buy from (in id order, so two orders cannot wait on each other), then check the links again with a
+     * locking read: a requisition closed, or its open quantity taken by another order, since the form was checked is seen here. Called inside the order's transaction.
+     *
+     * @param  list<array<string, mixed>>  $lines
+     *
+     * @throws ValidationException
+     */
+    private function holdRequisitions(array $lines, int $locationId, User $actor, ?int $exceptOrderId): void
+    {
+        $lineIds = array_values(array_filter(array_map(fn (array $l) => $l['purchase_requisition_item_id'] ?? null, $lines)));
+
+        if ($lineIds === []) {
+            return;
+        }
+
+        $requisitionIds = DB::table('purchase_requisition_items')->whereIn('id', $lineIds)->pluck('purchase_requisition_id')->unique()->sort()->values()->all();
+
+        foreach ($requisitionIds as $id) {
+            DB::table('purchase_requisitions')->where('id', $id)->lockForUpdate()->first(['id']);
+        }
+
+        $errors = [];
+
+        foreach ($this->linkProblems($lines, $locationId, $actor, $exceptOrderId, lock: true) as $i => $message) {
+            $errors["items.$i.requisition_item_id"] = $message;
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    private function trim(string $quantity): string
+    {
+        return rtrim(rtrim($quantity, '0'), '.') ?: '0';
     }
 
     // ---- internals ------------------------------------------------------------------------------------------------
@@ -298,11 +409,21 @@ final class PurchaseOrderService
             $amount = bcadd(bcmul($quantity, $rate, 7), '0.005', 2);
             $total = bcadd($total, $amount, 2);
 
+            $link = trim((string) ($row['requisition_item_id'] ?? ''));
+
             $lines[] = [
                 'item_id' => $item->getKey(), 'unit_id' => $unit->getKey(), 'item_name' => $item->name, 'quantity' => $quantity,
                 'base_quantity' => $this->units->toBase($item, $quantity, $unit), 'rate' => bcadd($rate, '0', 4), 'amount' => $amount,
                 'tolerance_percent' => (string) $item->po_tolerance_percent,
+                'purchase_requisition_item_id' => ctype_digit($link) && (int) $link > 0 ? (int) $link : null,
             ];
+        }
+
+        if ($errors === []) {
+            // a first, plain check so the form can say what is wrong; the transaction checks again under the requisitions' row locks
+            foreach ($this->linkProblems($lines, $locationId, $actor, $editing?->getKey(), lock: false) as $i => $message) {
+                $errors["items.$i.requisition_item_id"] = $message;
+            }
         }
 
         if ($errors !== []) {

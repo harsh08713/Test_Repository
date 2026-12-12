@@ -4,6 +4,7 @@ namespace App\Modules\Workspace\Services;
 
 use App\Models\User;
 use App\Modules\CRM\Exceptions\FieldRuleException;
+use App\Modules\Shared\Support\AcceptedFiles;
 use App\Modules\Workspace\Models\Task;
 use App\Modules\Workspace\Models\TaskAttachment;
 use Illuminate\Http\UploadedFile;
@@ -24,18 +25,6 @@ final class TaskAttachmentService
 
     public const MAX_FILES = 10;
 
-    /** Extension => the MIME types that file really is. */
-    public const TYPES = [
-        'pdf' => ['application/pdf'],
-        'png' => ['image/png'], 'jpg' => ['image/jpeg'], 'jpeg' => ['image/jpeg'], 'gif' => ['image/gif'], 'webp' => ['image/webp'],
-        'txt' => ['text/plain'], 'csv' => ['text/csv', 'text/plain', 'application/csv'],
-        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
-        'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
-        'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip'],
-        'xls' => ['application/vnd.ms-excel', 'application/octet-stream', 'application/x-ole-storage'],
-        'doc' => ['application/msword', 'application/octet-stream', 'application/x-ole-storage'],
-    ];
-
     /** @throws FieldRuleException */
     public function attach(Task $task, UploadedFile $file, User $actor): TaskAttachment
     {
@@ -43,21 +32,7 @@ final class TaskAttachmentService
             throw new FieldRuleException('This task is '.strtolower($task->status->label()).'; no more files can be added.');
         }
 
-        $extension = strtolower($file->getClientOriginalExtension());
-
-        if (! array_key_exists($extension, self::TYPES)) {
-            throw new FieldRuleException('That kind of file is not accepted. Use a PDF, a picture, a text or CSV file, or a Word, Excel or PowerPoint document.');
-        }
-
-        if (($file->getSize() ?: 0) > self::MAX_KB * 1024) {
-            throw new FieldRuleException('The file is larger than '.(self::MAX_KB / 1024).' MB.');
-        }
-
-        $mime = (string) $file->getMimeType();
-
-        if (! in_array($mime, self::TYPES[$extension], true)) {
-            throw new FieldRuleException('The file’s content does not match its name (it looks like “'.$mime.'”), so it was not kept.');
-        }
+        ['extension' => $extension, 'mime' => $mime] = AcceptedFiles::check($file, self::MAX_KB);
 
         return DB::transaction(function () use ($task, $file, $actor, $extension, $mime) {
             $locked = Task::query()->whereKey($task->getKey())->lockForUpdate()->firstOrFail();
@@ -71,7 +46,7 @@ final class TaskAttachmentService
 
             $row = new TaskAttachment;
             $row->forceFill([
-                'company_id' => $locked->company_id, 'task_id' => $locked->getKey(), 'name' => $this->cleanName($file->getClientOriginalName(), $extension), 'path' => $path,
+                'company_id' => $locked->company_id, 'task_id' => $locked->getKey(), 'name' => AcceptedFiles::cleanName($file->getClientOriginalName(), $extension), 'path' => $path,
                 'mime' => $mime, 'size' => (int) $file->getSize(), 'uploaded_by' => $actor->getKey(),
             ])->save();
 
@@ -103,15 +78,5 @@ final class TaskAttachmentService
 
             return $fresh;
         });
-    }
-
-    /** What a person typed as a file name, made safe to print and to put in a header: no path, no control characters, a sensible length. */
-    private function cleanName(string $name, string $extension): string
-    {
-        $base = pathinfo($name, PATHINFO_FILENAME);
-        $base = trim((string) preg_replace('/[^\p{L}\p{N} ._()\-]+/u', '_', basename($base)));
-        $base = mb_substr($base === '' ? 'file' : $base, 0, 120);
-
-        return "{$base}.{$extension}";
     }
 }

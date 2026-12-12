@@ -27,9 +27,12 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="li-search" class="sr-only">Search</label>
-                <input id="li-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Number or title…" class="input max-w-xs">
+            {{-- the period always holds dates (this year by default), so only the other filters are counted --}}
+            <x-filters :values="[$industry, $state, $severity, $branch]" id="loss-filters">
+                <x-slot:primary>
+                    <label for="li-search" class="sr-only">Search</label>
+                    <input id="li-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Number or title…" class="input max-w-xs">
+                </x-slot:primary>
                 <label for="li-from" class="sr-only">From</label>
                 <input id="li-from" type="date" wire:model.live="from" class="input w-40">
                 <label for="li-to" class="sr-only">To</label>
@@ -54,7 +57,7 @@
                     <option value="">All my branches</option>
                     @foreach ($branches as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
                 </select>
-            </div>
+            </x-filters>
         </div>
         <div class="table-wrap">
             <table class="data-table">

@@ -16,6 +16,7 @@ use LogicException;
  * One line of a purchase order. Written only through PurchaseOrderService, and only while the order is a draft or was sent back.
  *
  * @property int $purchase_order_id
+ * @property int|null $purchase_requisition_item_id the requisition line this line buys, if any (RequisitionFigures works out what is ordered from these)
  * @property int $line_no
  * @property int $item_id
  * @property int $unit_id
@@ -73,7 +74,13 @@ class PurchaseOrderItem extends TenantModel
 
     protected function companyScopedParents(): array
     {
-        return ['purchase_order_id' => PurchaseOrder::class, 'item_id' => Item::class, 'unit_id' => Unit::class];
+        return ['purchase_order_id' => PurchaseOrder::class, 'item_id' => Item::class, 'unit_id' => Unit::class, 'purchase_requisition_item_id' => PurchaseRequisitionItem::class];
+    }
+
+    /** @return BelongsTo<PurchaseRequisitionItem, $this> */
+    public function requisitionLine(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseRequisitionItem::class, 'purchase_requisition_item_id');
     }
 
     protected function auditLogName(): string

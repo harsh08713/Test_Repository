@@ -6,6 +6,7 @@ use App\Modules\CRM\Contracts\AchievementSource;
 use App\Modules\Sales\Console\ExpireQuotations;
 use App\Modules\Sales\Console\GenerateInvoices;
 use App\Modules\Sales\Listeners\ProcessApprovedSalesOrder;
+use App\Modules\Sales\Models\GstDocument;
 use App\Modules\Sales\Models\Quotation;
 use App\Modules\Sales\Models\QuotationDispatch;
 use App\Modules\Sales\Models\QuotationItem;
@@ -48,6 +49,7 @@ class SalesServiceProvider extends ServiceProvider
             'sales_invoice_item' => SalesInvoiceItem::class,
             'sales_return' => SalesReturn::class,
             'sales_return_item' => SalesReturnItem::class,
+            'gst_document' => GstDocument::class,
         ]);
 
         // An approved sales order is invoiced (once), and wins the deal it came from.

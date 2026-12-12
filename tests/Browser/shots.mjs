@@ -9,10 +9,10 @@ mkdirSync(out, { recursive: true });
 
 const screens = [
     ['login', null, '/login'],
-    ['home', 'admin@formezy.test', '/dashboard'],
-    ['leads', 'manager@formezy.test', '/crm/leads'],
-    ['quotations', 'manager@formezy.test', '/sales/quotations'],
-    ['stock', 'inventory@formezy.test', '/inventory/stock'],
+    ['home', 'admin@zenvanta.test', '/dashboard'],
+    ['leads', 'manager@zenvanta.test', '/crm/leads'],
+    ['quotations', 'manager@zenvanta.test', '/sales/quotations'],
+    ['stock', 'inventory@zenvanta.test', '/inventory/stock'],
 ];
 const widths = [[320, 700], [375, 800], [768, 900], [1024, 800], [1440, 900], [1920, 1000]];
 

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /** Header bell: unread in-app notifications (approval requests, decisions, ...). */
@@ -45,6 +46,13 @@ class NotificationBell extends Component
     public function markAllRead(): void
     {
         Auth::user()->unreadNotifications->markAsRead();
+        unset($this->unreadCount, $this->latest);
+    }
+
+    /** The dashboard's notifications panel marked some read: show the new count. */
+    #[On('notifications-read')]
+    public function refreshCount(): void
+    {
         unset($this->unreadCount, $this->latest);
     }
 

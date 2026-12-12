@@ -23,6 +23,12 @@ interface ApprovableDocument
     /** Throw ApprovalStateException::notReady() when prerequisites for submission are missing. */
     public function beforeSubmitForApproval(): void;
 
+    /**
+     * What the document is worth, in rupees as a decimal string, for **value-based approval levels** (a level with an "amount from" applies only to a document worth at least that);
+     * null for a document that has no value. The `Approvable` trait returns null, so only a document with an amount says anything.
+     */
+    public function approvalAmount(): ?string;
+
     public function approvalTitle(): string;
 
     public function approvalUrl(): ?string;

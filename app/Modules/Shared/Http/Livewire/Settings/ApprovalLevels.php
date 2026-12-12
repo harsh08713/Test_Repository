@@ -33,7 +33,7 @@ class ApprovalLevels extends Component
 
     public string $mode = 'sequential';
 
-    /** @var list<array{name: string, approver_role: string, approver_user_id: string|int|null, due_hours: string|int|null}> */
+    /** @var list<array{name: string, approver_role: string, approver_user_id: string|int|null, due_hours: string|int|null, amount_from: string|int|null}> */
     public array $levels = [];
 
     public function mount(): void
@@ -44,13 +44,21 @@ class ApprovalLevels extends Component
 
     public function updatedDocumentType(): void
     {
-        $this->documentType = DocumentType::from($this->documentType)->value;
+        $this->documentType = $this->chosen()->value;
         $this->load();
+    }
+
+    /** The type chosen — never one the system makes already approved (automatic vouchers have no approval levels). */
+    private function chosen(): DocumentType
+    {
+        $type = DocumentType::from($this->documentType);
+
+        return $type->isMadeBySystem() ? DocumentType::Ledger : $type;
     }
 
     private function load(): void
     {
-        $type = DocumentType::from($this->documentType);
+        $type = $this->chosen();
 
         $this->mode = (string) app(SettingsService::class)->get(ApprovalMode::settingKey($type));
 
@@ -63,6 +71,7 @@ class ApprovalLevels extends Component
                 'approver_role' => (string) $l->approver_role,
                 'approver_user_id' => $l->approver_user_id ? (string) $l->approver_user_id : '',
                 'due_hours' => $l->due_hours ? (string) $l->due_hours : '',
+                'amount_from' => $l->amount_from !== null ? (string) $l->amount_from : '',
             ])->all();
     }
 
@@ -70,7 +79,7 @@ class ApprovalLevels extends Component
     {
         Gate::authorize('setting.configure');
 
-        $this->levels[] = ['name' => '', 'approver_role' => '', 'approver_user_id' => '', 'due_hours' => ''];
+        $this->levels[] = ['name' => '', 'approver_role' => '', 'approver_user_id' => '', 'due_hours' => '', 'amount_from' => ''];
     }
 
     public function removeLevel(int $index): void
@@ -85,7 +94,7 @@ class ApprovalLevels extends Component
     {
         Gate::authorize('setting.configure');
 
-        $type = DocumentType::from($this->documentType);
+        $type = $this->chosen();
 
         $this->validate([
             'mode' => ['required', Rule::in(array_map(fn (ApprovalMode $m) => $m->value, ApprovalMode::cases()))],
@@ -94,7 +103,8 @@ class ApprovalLevels extends Component
             'levels.*.approver_role' => ['nullable', 'string', 'exists:roles,name'],
             'levels.*.approver_user_id' => ['nullable', 'integer'],
             'levels.*.due_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
-        ]);
+            'levels.*.amount_from' => ['nullable', 'regex:/^\d{1,13}(\.\d{1,2})?$/'],
+        ], ['levels.*.amount_from.regex' => 'Enter an amount in rupees: digits, with up to 2 decimals, not negative.']);
 
         $companyId = $tenant->activeCompanyId();
         $companyUsers = $this->companyUsers()->pluck('id');
@@ -105,6 +115,10 @@ class ApprovalLevels extends Component
 
             if ($hasRole === $hasUser) {
                 throw ValidationException::withMessages(["levels.$i.approver_role" => 'Choose either a role or a specific user for each level.']);
+            }
+
+            if (filled($level['amount_from'] ?? null) && ! $type->hasValue()) {
+                throw ValidationException::withMessages(["levels.$i.amount_from" => "A {$type->label()} has no value, so a level cannot be graded by amount."]);
             }
 
             if ($hasUser && ! $companyUsers->contains((int) $level['approver_user_id'])) {
@@ -127,6 +141,7 @@ class ApprovalLevels extends Component
                     'approver_role' => filled($level['approver_role']) ? $level['approver_role'] : null,
                     'approver_user_id' => filled($level['approver_user_id']) ? (int) $level['approver_user_id'] : null,
                     'due_hours' => filled($level['due_hours']) ? (int) $level['due_hours'] : null,
+                    'amount_from' => filled($level['amount_from'] ?? null) ? $level['amount_from'] : null,
                 ]);
             }
 
@@ -160,11 +175,12 @@ class ApprovalLevels extends Component
     public function render(): View
     {
         return view('shared.settings.approval-levels', [
-            'types' => DocumentType::cases(),
+            'types' => array_values(array_filter(DocumentType::cases(), fn (DocumentType $t) => ! $t->isMadeBySystem())),
             'modes' => ApprovalMode::cases(),
             'roles' => Role::query()->orderBy('name')->pluck('name'),
             'users' => $this->companyUsers(),
             'canEdit' => Gate::allows('setting.configure'),
+            'valued' => $this->chosen()->hasValue(),
         ]);
     }
 }

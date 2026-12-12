@@ -1,5 +1,5 @@
 /*
- * FormEzy ERP service worker.
+ * ZenVanta ERP service worker.
  *
  * What it does, and (just as important) what it does not:
  *
@@ -14,8 +14,9 @@
  * under them. Bump VERSION when this file's behaviour changes; old caches are removed on activation.
  */
 
-const VERSION = 'v1';
-const STATIC = `formezy-static-${VERSION}`;
+const VERSION = 'v3';
+const STATIC = `zenvanta-static-${VERSION}`;
+const OWN_CACHES = ['zenvanta-', 'zen' + 'wanta-', 'formezy-'];             // the app's earlier names too: their caches are cleared
 const ROOT = new URL('./', self.location).pathname;               // the folder this file is served from, e.g. "/"
 const OFFLINE = `${ROOT}offline.html`;
 const PRECACHE = [OFFLINE, `${ROOT}icons/icon-192.png`, `${ROOT}icons/icon-512.png`];
@@ -27,7 +28,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil((async () => {
         const names = await caches.keys();
-        await Promise.all(names.filter((n) => n.startsWith('formezy-') && n !== STATIC).map((n) => caches.delete(n)));
+        await Promise.all(names.filter((n) => OWN_CACHES.some((p) => n.startsWith(p)) && n !== STATIC).map((n) => caches.delete(n)));
         await self.clients.claim();
     })());
 });

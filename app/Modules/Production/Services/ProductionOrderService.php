@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\CRM\Exceptions\FieldRuleException;
 use App\Modules\Inventory\Exceptions\StockException;
 use App\Modules\Inventory\Models\Batch;
+use App\Modules\Inventory\Services\BatchMaker;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Masters\Models\Item;
 use App\Modules\Masters\Services\ItemLookup;
@@ -41,6 +42,7 @@ final class ProductionOrderService
         private readonly ItemLookup $items,
         private readonly StockService $stock,
         private readonly ProductionFigures $figures,
+        private readonly BatchMaker $batchMaker,
     ) {}
 
     /**
@@ -451,45 +453,7 @@ final class ProductionOrderService
      */
     private function batchFor(Item $item, array $input): ?Batch
     {
-        if ($item->tracking !== 'batch') {
-            return null;
-        }
-
-        $no = strtoupper(trim((string) ($input['batch_no'] ?? '')));
-        $expiry = trim((string) ($input['expiry_date'] ?? ''));
-        $mfg = trim((string) ($input['mfg_date'] ?? ''));
-
-        if ($no === '' || mb_strlen($no) > 40) {
-            throw ValidationException::withMessages(['batch_no' => "{$item->name} is tracked by batch: enter the batch number."]);
-        }
-
-        if ($item->has_expiry && $expiry === '') {
-            throw ValidationException::withMessages(['expiry_date' => "{$item->name} expires: enter the expiry date."]);
-        }
-
-        foreach (['mfg_date' => $mfg, 'expiry_date' => $expiry] as $field => $value) {
-            if ($value !== '' && (($d = \DateTimeImmutable::createFromFormat('!Y-m-d', $value)) === false || $d->format('Y-m-d') !== $value)) {
-                throw ValidationException::withMessages([$field => 'Enter a valid date.']);
-            }
-        }
-
-        $batch = Batch::query()->where('item_id', $item->getKey())->where('batch_no', $no)->first();
-
-        if ($batch !== null) {
-            if ($expiry !== '' && $batch->expiry_date?->toDateString() !== $expiry) {
-                throw ValidationException::withMessages(['expiry_date' => "Batch {$no} already exists with a different expiry date."]);
-            }
-
-            return $batch;
-        }
-
-        $batch = new Batch;
-        $batch->forceFill([
-            'company_id' => (int) $item->company_id, 'item_id' => $item->getKey(), 'batch_no' => $no, 'mfg_date' => $mfg === '' ? now()->toDateString() : $mfg,
-            'expiry_date' => $expiry === '' ? null : $expiry, 'status' => 'active',
-        ])->save();
-
-        return $batch;
+        return $this->batchMaker->forReceipt($item, $input);   // the one place a received batch is found or made (job work receipts use it too)
     }
 
     /** @throws ValidationException */

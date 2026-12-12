@@ -8,9 +8,14 @@ use App\Modules\Shared\Tenancy\TenantContext;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 
-/** Header control to switch the active company and the default branch for new documents. */
+/**
+ * Control to switch the active company and the default branch for new documents. It sits in the header from 1024 px and in the menu drawer on a
+ * phone or tablet (`stacked`: one field under the other, light text on the dark drawer); `prefix` keeps the two copies' field ids apart.
+ */
 class ContextSwitcher extends Component
 {
+    public function __construct(public string $prefix = 'ctx', public bool $stacked = false) {}
+
     public function render(): View
     {
         $tenant = app(TenantContext::class);

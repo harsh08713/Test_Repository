@@ -46,9 +46,23 @@ Configured per company and document type at *Administration → Approval levels*
 | Level approver | A **role** or one **specific user** (exactly one) |
 | Mode | **Sequential** (default): level 2 becomes actionable after level 1 approves. **Parallel**: every level is actionable at once, in any order; all must approve |
 | Decide within (hours) | Optional deadline. The clock starts when the level becomes actionable; stored as `due_at` for later escalation |
+| Applies from (₹) | **Value-based approval** — optional, for documents that have a value (see below) |
 
 Mode and approvers are copied onto the approval rows at submission, so changing the configuration never alters a
 document that is already waiting.
+
+### Value-based levels
+
+A level may carry an **amount from** (`approval_levels.amount_from`). It then applies only to a document whose value is **at least** that amount (the amount itself counts); a smaller document skips it. A level with no amount always applies,
+which is every level configured before this existed, so nothing already set up changes. Example for purchase orders: level 1 *Accounts review* (no amount) and level 2 *Finance Controller* from ₹1,00,000 — a ₹50,000 order is decided by Accounts alone,
+a ₹2,00,000 order by Accounts and then the Finance Controller.
+
+* The value is `ApprovableDocument::approvalAmount()`: purchase order → `total_amount` (before tax), sales order, quotation and sales return → `grand_total` (with tax), budget → `amount`, commission run → what it pays, stock count → the value of every difference, shortages and excesses alike (`StockCountFigures`). A document that has no value returns null (the `Approvable` trait's
+  default) and **never meets an amount level**. `DocumentType::hasValue()` says which types are offered the field on the screen; entering an amount for any other type is refused.
+* The chain is worked out **when the document is submitted** (`ApprovalService::levelsFor`) and copied onto the approval rows like everything else. A document that is changed and sent again gets the chain for its new value; one already waiting keeps the chain it was
+  sent with (and a change after submission is refused by the fingerprint anyway).
+* If **no level applies**, the single default approval stands (the type's default role, or anyone holding `{form}.approve`) — a threshold never switches approval off.
+* Level numbers are the configured ones, so a skipped level leaves a gap (1, 3) — nothing depends on them being consecutive.
 
 ## Decisions
 
@@ -88,6 +102,8 @@ class Quotation extends TenantModel implements ApprovableDocument
 
     public function approvalDocumentType(): DocumentType { return DocumentType::Quotation; }
     public function approvalUrl(): ?string { return route('quotations.show', $this); }
+    // optional: what the document is worth, for value-based levels (the Approvable trait returns null)
+    public function approvalAmount(): ?string { return bcadd((string) $this->grand_total, '0', 2); }
     // optional: route to a role when the company has configured no levels (null = anyone with the approve permission)
     public function defaultApproverRole(): ?string { return 'Accounts User'; }
     // optional: throw ApprovalStateException::notReady('…') to block submission

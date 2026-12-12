@@ -9,7 +9,7 @@ use Throwable;
 /** Prove a backup restores: load it into a scratch database, compare it with the live database table by table, drop the scratch copy. Exit code 1 if anything is wrong. */
 class RestoreCheck extends Command
 {
-    protected $signature = 'formezy:restore-check {--file= : A backup file (default: the newest)}';
+    protected $signature = 'zenvanta:restore-check {--file= : A backup file (default: the newest)}';
 
     protected $description = 'Restore a backup into a scratch database and compare it with the live one';
 
@@ -18,7 +18,7 @@ class RestoreCheck extends Command
         $file = (string) ($this->option('file') ?: $backups->latest());
 
         if ($file === '') {
-            $this->components->error('There is no backup to check. Run formezy:backup first.');
+            $this->components->error('There is no backup to check. Run zenvanta:backup first.');
 
             return self::FAILURE;
         }

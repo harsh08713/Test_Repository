@@ -3,7 +3,6 @@
 namespace App\Modules\Shared\Http\Livewire;
 
 use App\Modules\Shared\Models\Location;
-use App\Modules\Shared\Services\ApprovalService;
 use App\Modules\Shared\Services\Heartbeat;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,12 +14,6 @@ use Livewire\Component;
 #[Title('Dashboard')]
 class Dashboard extends Component
 {
-    #[Computed]
-    public function pendingApprovals(): int
-    {
-        return app(ApprovalService::class)->pendingFor(Auth::user())->count();
-    }
-
     /** @return Collection<int, Location> */
     #[Computed]
     public function locations(): Collection

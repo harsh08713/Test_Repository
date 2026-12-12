@@ -4,13 +4,19 @@ namespace App\Modules\Procurement\Http\Livewire;
 
 use App\Modules\CRM\Exceptions\FieldRuleException;
 use App\Modules\Masters\Enums\LedgerType;
+use App\Modules\Masters\Exceptions\UomException;
 use App\Modules\Masters\Services\ItemLookup;
 use App\Modules\Masters\Services\LedgerLookup;
+use App\Modules\Masters\Services\UomConverter;
 use App\Modules\Procurement\Models\PurchaseOrder;
+use App\Modules\Procurement\Models\PurchaseRequisition;
 use App\Modules\Procurement\Services\PurchaseOrderService;
+use App\Modules\Procurement\Services\RequisitionFigures;
 use App\Modules\Shared\Models\Location;
+use App\Modules\Shared\Tenancy\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -66,6 +72,7 @@ class PurchaseOrderForm extends Component
             $this->rows = $order->items->map(fn ($l) => [
                 'key' => Str::random(6), 'item_id' => (string) $l->item_id, 'item_label' => $l->item_name, 'search' => '', 'unit_id' => (string) $l->unit_id,
                 'quantity' => rtrim(rtrim((string) $l->quantity, '0'), '.'), 'rate' => rtrim(rtrim((string) $l->rate, '0'), '.'),
+                'requisition_item_id' => (string) $l->purchase_requisition_item_id,
             ])->all();
 
             return;
@@ -73,12 +80,99 @@ class PurchaseOrderForm extends Component
 
         Gate::authorize('create', PurchaseOrder::class);
         $this->rows = [$this->blank()];
+
+        if (ctype_digit($from = (string) request()->query('requisition', ''))) {
+            $this->startFrom((int) $from);
+        }
+    }
+
+    /** "Order these items" on a requisition: its branch and every line still open; the supplier and the rates are the buyer's. */
+    private function startFrom(int $requisitionId): void
+    {
+        $requisition = PurchaseRequisition::query()->findOrFail($requisitionId);
+        Gate::authorize('order', $requisition);
+
+        $rows = [];
+
+        foreach ($this->openRequisitionLines((int) $requisition->location_id) as $line) {
+            if ($line['requisition_id'] === (int) $requisition->id && ($row = $this->rowFor($line)) !== null) {
+                $rows[] = $row;
+            }
+        }
+
+        if ($rows !== []) {
+            $this->locationId = (string) $requisition->location_id;
+            $this->rows = $rows;
+        }
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function openRequisitionLines(int $locationId): array
+    {
+        return app(RequisitionFigures::class)->openLines((int) app(TenantContext::class)->activeCompanyId(), [$locationId]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $line  an open requisition line
+     * @return array<string, string>|null
+     */
+    private function rowFor(array $line): ?array
+    {
+        $item = app(ItemLookup::class)->usable((int) $line['item_id']);
+
+        if ($item === null) {
+            return null;
+        }
+
+        $unit = (int) $line['unit_id'] === (int) $item->base_unit_id ? $item->baseUnit : $item->uoms->firstWhere('unit_id', (int) $line['unit_id'])?->unit;
+        $quantity = (string) $line['open'];
+        $unitId = (int) $item->base_unit_id;
+
+        if ($unit !== null) {
+            try {
+                $quantity = app(UomConverter::class)->fromBase($item, $quantity, $unit);
+                $unitId = (int) $unit->getKey();
+            } catch (UomException) {
+                // what is left is not a whole number of that unit: order it in the base unit
+            }
+        }
+
+        return [
+            ...$this->blank(), 'item_id' => (string) $item->id, 'item_label' => trim($item->code.' · '.$item->name), 'unit_id' => (string) $unitId,
+            'quantity' => rtrim(rtrim($quantity, '0'), '.'), 'requisition_item_id' => (string) $line['id'],
+        ];
+    }
+
+    public function addRequisitionLine(int $lineId): void
+    {
+        if (! ctype_digit($this->locationId) || ! Auth::user()->can('purchase_requisition.view')
+            || collect($this->rows)->contains(fn (array $r) => ($r['requisition_item_id'] ?? '') === (string) $lineId)
+            || ! Location::query()->whereKey((int) $this->locationId)->exists()) {
+            return;
+        }
+
+        $line = collect($this->openRequisitionLines((int) $this->locationId))->firstWhere('id', $lineId);
+
+        if ($line !== null && ($row = $this->rowFor($line)) !== null) {
+            if (count($this->rows) === 1 && ($this->rows[0]['item_id'] ?? '') === '') {
+                $this->rows = [$row];
+            } elseif (count($this->rows) < PurchaseOrderService::MAX_LINES) {
+                $this->rows[] = $row;
+            }
+        }
+    }
+
+    public function unlinkRequisition(int $index): void
+    {
+        if (isset($this->rows[$index])) {
+            $this->rows[$index]['requisition_item_id'] = '';
+        }
     }
 
     /** @return array<string, string> */
     private function blank(): array
     {
-        return ['key' => Str::random(6), 'item_id' => '', 'item_label' => '', 'search' => '', 'unit_id' => '', 'quantity' => '', 'rate' => ''];
+        return ['key' => Str::random(6), 'item_id' => '', 'item_label' => '', 'search' => '', 'unit_id' => '', 'quantity' => '', 'rate' => '', 'requisition_item_id' => ''];
     }
 
     public function addRow(): void
@@ -106,7 +200,7 @@ class PurchaseOrderForm extends Component
     public function clearItem(int $index): void
     {
         if (isset($this->rows[$index])) {
-            $this->rows[$index] = [...$this->rows[$index], 'item_id' => '', 'item_label' => '', 'unit_id' => '', 'search' => ''];
+            $this->rows[$index] = [...$this->rows[$index], 'item_id' => '', 'item_label' => '', 'unit_id' => '', 'search' => '', 'requisition_item_id' => ''];
         }
     }
 
@@ -179,7 +273,20 @@ class PurchaseOrderForm extends Component
             }
         }
 
+        $waiting = [];
+
+        if (ctype_digit($this->locationId) && Auth::user()->can('purchase_requisition.view') && Location::query()->whereKey((int) $this->locationId)->exists()) {
+            $used = array_column($this->rows, 'requisition_item_id');
+            $waiting = array_values(array_filter($this->openRequisitionLines((int) $this->locationId), fn (array $l) => ! in_array((string) $l['id'], $used, true)));
+        }
+
+        $linked = array_filter(array_column($this->rows, 'requisition_item_id'), fn ($id) => ctype_digit((string) $id));
+        $numbers = $linked === [] ? [] : DB::table('purchase_requisition_items as ri')->join('purchase_requisitions as r', 'r.id', '=', 'ri.purchase_requisition_id')
+            ->where('r.company_id', (int) app(TenantContext::class)->activeCompanyId())->whereIn('ri.id', $linked)->pluck('r.requisition_number', 'ri.id')->all();
+
         return view('procurement.order-form', [
+            'waiting' => array_slice($waiting, 0, 20),
+            'requisitionNumbers' => $numbers,
             'branches' => Location::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all(),
             'supplierResults' => trim($this->supplierSearch) === '' ? collect() : app(LedgerLookup::class)->search(LedgerType::Supplier, $this->supplierSearch, 6),
             'itemUnits' => $itemUnits,

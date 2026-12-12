@@ -8,6 +8,8 @@
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 8px; color: #0f172a; }
         h1 { font-size: 14px; margin: 0 0 2px; }
         .meta { color: #475569; margin-bottom: 8px; }
+        .brand { float: right; height: 26px; }
+        .product { margin-top: 8px; color: #64748b; font-size: 7px; text-align: right; }
         table { width: 100%; border-collapse: collapse; }
         th { background: #e2e8f0; text-align: left; padding: 3px 4px; border: 1px solid #cbd5e1; }
         td { padding: 3px 4px; border: 1px solid #e2e8f0; vertical-align: top; }
@@ -17,6 +19,9 @@
     </style>
 </head>
 <body>
+    @if (is_file(public_path('brand/zenvanta-compact.png')))
+        <img class="brand" alt="{{ config('app.name') }}" src="data:image/png;base64,{{ base64_encode((string) file_get_contents(public_path('brand/zenvanta-compact.png'))) }}">
+    @endif
     <h1>{{ $title }}</h1>
     <div class="meta">{{ $company }} · {{ $filters }} · made {{ $madeAt }} by {{ $madeBy }}</div>
     @if ($note)<div class="note">{{ $note }}</div>@endif
@@ -36,5 +41,6 @@
         </tbody>
     </table>
     @if ($truncated)<p class="note">Only the first {{ $limit }} rows are printed. Use the Excel export for all of them.</p>@endif
+    <p class="product">{{ config('zenvanta.brand.product') }} by {{ config('zenvanta.brand.vendor') }}</p>
 </body>
 </html>

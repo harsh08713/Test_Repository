@@ -1,5 +1,6 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
+    "name": "zenvanta",
     "private": true,
     "type": "module",
     "scripts": {
@@ -8,6 +9,7 @@
         "test:browser": "node tests/Browser/run.mjs"
     },
     "devDependencies": {
+        "@fontsource-variable/inter": "^5.2.5",
         "@fullcalendar/core": "^6.1.21",
         "@fullcalendar/daygrid": "^6.1.21",
         "@fullcalendar/interaction": "^6.1.21",

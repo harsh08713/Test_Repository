@@ -47,6 +47,15 @@ final class StockService
         return $this->apply($item, $locationId, $batch, StockMovement::ISSUE, '-'.$this->positive($quantity), null, null, $actor, null, [$sourceType, $sourceId, $sourceLineId]);
     }
 
+    /**
+     * Goods sent back to their supplier (an approved purchase return line). Idempotent per return line; leaves at the pool's average like every outflow. Allowed
+     * for a batch that has expired or is on quality hold: sending bad goods back is what the hold is for.
+     */
+    public function returnToSupplier(Item $item, int $locationId, string $quantity, ?Batch $batch, int $returnId, int $lineId): StockMovement
+    {
+        return $this->apply($item, $locationId, $batch, StockMovement::PURCHASE_RETURN, '-'.$this->positive($quantity), null, null, null, null, ['purchase_return', $returnId, $lineId]);
+    }
+
     /** Stock found that the books did not have. The cost is the one given, else the pool's average, else the item's standard cost. */
     public function adjustIn(Item $item, int $locationId, string $quantity, ?string $unitCost, ?Batch $batch, string $reason, User $actor): StockMovement
     {
@@ -66,6 +75,26 @@ final class StockService
     public function scrap(Item $item, int $locationId, string $quantity, ?Batch $batch, string $reason, User $actor): StockMovement
     {
         return $this->apply($item, $locationId, $batch, StockMovement::SCRAP, '-'.$this->positive($quantity), null, null, $actor, $this->reason($reason));
+    }
+
+    /**
+     * The difference a stock count found for one of its lines, posted **once per count line** (a repeat returns the first movement; the stock ledger's
+     * unique key is the backstop). Found (+) arrives at the line's cost, else the pool's average, else the standard cost; missing (−) leaves at the pool's
+     * average, like any adjustment out. A document posting: the count's branch was checked when the count was made.
+     */
+    public function countDifference(Item $item, int $locationId, string $signedQuantity, ?string $unitCost, ?Batch $batch, int $countId, int $lineId, string $reason): StockMovement
+    {
+        $reason = $this->reason($reason);
+        $source = ['stock_count', $countId, $lineId];
+        $signedQuantity = trim($signedQuantity);
+
+        if (str_starts_with($signedQuantity, '-')) {
+            return $this->apply($item, $locationId, $batch, StockMovement::ADJUSTMENT_OUT, '-'.$this->positive(substr($signedQuantity, 1)), null, null, null, $reason, $source);
+        }
+
+        $cost = $unitCost ?? $this->fallbackCost($item, $locationId, $batch);
+
+        return $this->apply($item, $locationId, $batch, StockMovement::ADJUSTMENT_IN, $this->positive($signedQuantity), $cost, null, null, $reason, $source);
     }
 
     /**
@@ -229,7 +258,8 @@ final class StockService
                 throw new StockException('That batch is not a batch of this item.');
             }
 
-            $blocked = in_array($type, [StockMovement::ISSUE, StockMovement::TRANSFER_OUT, StockMovement::PURCHASE_RETURN], true);
+            // A return to the supplier is not blocked: a held or expired batch going back is the point of the hold (like scrapping it).
+            $blocked = in_array($type, [StockMovement::ISSUE, StockMovement::TRANSFER_OUT], true);
 
             if ($blocked && ! $batch->isUsable()) {
                 throw new StockException("Batch {$batch->batch_no} of {$item->name} has expired or is in quarantine, so it cannot be issued or moved. Scrap it instead.");

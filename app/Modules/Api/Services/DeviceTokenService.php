@@ -100,7 +100,7 @@ final class DeviceTokenService
             }
 
             // Keep the list short: sign out the device used least recently.
-            $max = max(1, (int) config('formezy.api.max_devices', 5));
+            $max = max(1, (int) config('zenvanta.api.max_devices', 5));
             $excess = $user->tokens()->count() - ($max - 1);
 
             if ($excess > 0) {
@@ -112,7 +112,7 @@ final class DeviceTokenService
             }
 
             $scopes = array_values(array_intersect(['read', 'write'], $device['scopes'] ?? ['read', 'write']));
-            $expires = now()->addMinutes((int) config('formezy.api.token_ttl_minutes', 20160));
+            $expires = now()->addMinutes((int) config('zenvanta.api.token_ttl_minutes', 20160));
 
             $new = $user->createToken(mb_substr(trim($device['name']), 0, 100), $scopes === [] ? ['read', 'write'] : $scopes, $expires);
 

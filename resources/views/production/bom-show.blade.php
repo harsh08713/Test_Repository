@@ -52,7 +52,46 @@
         </div>
     </section>
 
+    @if ($canCost && $sheet)
+        @php $sources = ['moving_average' => 'moving average', 'standard' => 'standard cost', 'bill' => 'rolled up from its bill', 'none' => 'no cost']; @endphp
+        <section class="card" aria-labelledby="s-cost">
+            <div class="card-header"><h2 id="s-cost" class="text-sm font-semibold text-slate-900">Cost sheet</h2></div>
+            <div class="card-body space-y-3 text-sm text-slate-600">
+                <p>What {{ $qty($sheet['output']) }} {{ $bom->item?->baseUnit?->code }} costs in material, component by component; a component with a bill of its own is rolled up from that bill. Labour and overhead are not on a bill, so they are not in this figure.</p>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Component</th><th class="text-right">Quantity</th><th class="text-right">Cost per unit</th><th class="text-right">Amount</th><th>Costed by</th></tr></thead>
+                        <tbody>
+                            @foreach ($sheet['lines'] as $n => $cl)
+                                <tr wire:key="cs-{{ $n }}">
+                                    <td style="padding-left: {{ 0.75 + $cl['depth'] * 1.25 }}rem" class="{{ $cl['made'] ? 'font-medium text-slate-900' : 'text-slate-800' }}">{{ $cl['item_name'] }}@if ($cl['made']) <span class="text-xs text-slate-500">(made)</span>@endif</td>
+                                    <td class="text-right tabular-nums">{{ $qty($cl['quantity']) }} {{ $cl['unit'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $cl['unit_cost'] !== null ? '₹ '.number_format((float) $cl['unit_cost'], 2) : '—' }}</td>
+                                    <td class="text-right tabular-nums {{ $cl['complete'] ? '' : 'text-amber-700' }}">{{ $cl['amount'] !== null ? '₹ '.number_format((float) $cl['amount'], 2) : 'no cost' }}@if ($cl['amount'] !== null && ! $cl['complete']) <span class="text-xs">(partly)</span>@endif</td>
+                                    <td class="text-xs text-slate-500">{{ $sources[$cl['source']] ?? $cl['source'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr class="font-semibold text-slate-900">
+                                <td colspan="3">Material cost @if (! $sheet['complete'])<span class="text-amber-700">(at least: {{ $sheet['missing'] }} {{ \Illuminate\Support\Str::plural('component', $sheet['missing']) }} with no cost left out)</span>@endif</td>
+                                <td class="text-right tabular-nums">₹ {{ number_format((float) $sheet['total'], 2) }}</td><td></td>
+                            </tr>
+                            @if ($sheet['per_unit'] !== null)
+                                <tr class="text-slate-700">
+                                    <td colspan="3">Per {{ $bom->item?->baseUnit?->code }}@if ($sheet['standard_cost'] !== null) · standard cost on the item ₹ {{ number_format((float) $sheet['standard_cost'], 2) }}@if ($sheet['variance_percent'] !== null) ({{ $sheet['variance_percent'] }} %)@endif @endif</td>
+                                    <td class="text-right tabular-nums">₹ {{ number_format((float) $sheet['per_unit'], 2) }}</td><td></td>
+                                </tr>
+                            @endif
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+    @endif
+
     <livewire:shared.approval-panel type="bom" :id="$bom->id" :key="'ap-'.$bom->id" />
+    <livewire:documents.panel type="bom" :id="$bom->id" :key="'docs-'.$bom->id" />
 
     @if ($history->isNotEmpty())
         <section class="card" aria-labelledby="s-hist">

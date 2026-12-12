@@ -1,3 +1,5 @@
+// Inter, bundled with the build (Vite copies the font files into /build/assets, which the service worker keeps).
+import '@fontsource-variable/inter';
 import './bootstrap';
 import './ui';
 import './pwa';

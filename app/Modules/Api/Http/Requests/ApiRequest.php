@@ -29,14 +29,14 @@ abstract class ApiRequest extends FormRequest
     {
         return [
             'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:'.(int) config('formezy.api.max_per_page', 100)],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:'.(int) config('zenvanta.api.max_per_page', 100)],
             'updated_since' => ['nullable', new IsoDateTime],
         ];
     }
 
     public function perPage(): int
     {
-        return (int) ($this->input('per_page') ?: config('formezy.api.per_page', 20));
+        return (int) ($this->input('per_page') ?: config('zenvanta.api.per_page', 20));
     }
 
     /** Only what changed at or after this moment — what a client syncing since its last visit asks for. */

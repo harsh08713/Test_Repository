@@ -1,4 +1,4 @@
-# Data Dictionary — FormEzy + Loss Intelligence ERP
+# Data Dictionary — ZenVanta + Loss Intelligence ERP
 
 > Starting schema. Claude Code must keep this file in sync with the migrations: every new or changed table or column is updated here in the same phase.
 

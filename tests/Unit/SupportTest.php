@@ -72,7 +72,7 @@ it('returns the first and last day of the year', function () {
 
 it('numbers only the transactional documents', function () {
     expect(collect(DocumentType::numbered())->map->value->all())
-        ->toBe(['lead', 'deal', 'quotation', 'sales_order', 'sales_invoice', 'sales_return', 'purchase_order', 'grn', 'loss_incident', 'corrective_action', 'campaign', 'production_order', 'inspection', 'non_conformance', 'maintenance_order'])
+        ->toBe(['lead', 'deal', 'quotation', 'sales_order', 'sales_invoice', 'sales_return', 'shipment', 'purchase_order', 'grn', 'purchase_return', 'purchase_requisition', 'rfq', 'stock_count', 'loss_incident', 'corrective_action', 'campaign', 'production_order', 'inspection', 'non_conformance', 'maintenance_order', 'job_work', 'ticket', 'tender', 'upgrade_offer', 'payment_voucher', 'receipt_voucher', 'contra_voucher', 'journal_voucher', 'opening_balance'])
         ->and(DocumentType::Item->isNumbered())->toBeFalse()
         ->and(DocumentType::SalesOrder->prefix())->toBe('SO')
         ->and(DocumentType::Quotation->prefix())->toBe('QT');

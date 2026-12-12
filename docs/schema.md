@@ -1167,6 +1167,15 @@ erDiagram
 * `review_cycles`, `performance_goals`, `performance_reviews` (unique employee + cycle).
 * `training_programs`, `training_enrolments` (unique program + employee).
 
+## I1 (stock counts) additions
+
+* `stock_counts` (approval document: branch, `count_number` unique per company, `count_date`, `scope` all / group / cycle / chosen, optional `item_group_id`, `cycle_days`, `blind`, `stage` counting / review, `state` open / cancelled,
+  `snapshot_at`, `posted_at` + `post_attempted_at` + `post_error`, cancel stamp and reason; CHECK on scope / stage / state).
+* `stock_count_lines` (one stock pool: branch, item, batch, `batch_key` 0 = none; copies of the code, name, batch number and base unit; `book_quantity` + `book_taken_at`, `unit_cost` (nullable), `counted_quantity` (null = not
+  counted), `first_counted_quantity` + `recount_note`, `counted_by` / `counted_at`, `added`, `open_flag`). `unique(stock_count_id, item_id, batch_key)` — a pool once per count; `unique(company_id, location_id, item_id,
+  batch_key, open_flag)` — a pool on **one open count** (`open_flag` 1 while open, NULL once posted or cancelled; NULLs never collide). A line never changes once its count is pending / approved (model guard).
+* The difference is posted to `stock_movements` (`source_type` `stock_count`, source = the count, line = the count line, `adjustment_in` / `adjustment_out`): once per line by the ledger's unique key.
+
 ## Phase 17 (territories) additions
 
 * `territories` (plain master: `code` unique per company, `name`, optional branch `location_id`, optional `owner_user_id`, `status`).

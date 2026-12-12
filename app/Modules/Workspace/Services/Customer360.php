@@ -13,12 +13,14 @@ use App\Modules\CRM\Services\LeadAccess;
 use App\Modules\Marketing\Models\Communication;
 use App\Modules\Marketing\Services\CommunicationAccess;
 use App\Modules\Masters\Models\Ledger;
+use App\Modules\Portal\Models\PortalUser;
 use App\Modules\Sales\Models\Quotation;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Services\CreditCheck;
 use App\Modules\Sales\Services\QuotationAccess;
 use App\Modules\Sales\Services\SalesOrderAccess;
+use App\Modules\Support\Models\Ticket;
 use App\Modules\Workspace\Models\Task;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -34,7 +36,7 @@ use Illuminate\Support\Facades\DB;
  *
  * What is linked: records whose customer is this ledger (inquiries, deals, quotations, orders, invoices), and the leads that became those deals.
  * A new lead that was never tied to a customer record is not found by name or phone number — it is not this customer until somebody links it.
- * Sections that need later phases (communications, campaign attribution, documents, support tickets) are named, not faked.
+ * Support tickets come from the ticket screens' own reach (`ticket.view`, the person's branches); documents are the ledger's own panel. Sections that need later phases are named, not faked.
  */
 final class Customer360
 {
@@ -91,10 +93,14 @@ final class Customer360
             'followups' => $can('followup.view') && $leads !== null ? $this->followups($user, (clone $leads)->pluck('leads.id')->all()) : null,
             'tasks' => $can('task.view') ? $this->taskRows($user, $id, $leads, $deals, $quotes, $orders) : null,
             'history' => $deals === null ? null : $this->stageHistory((clone $deals)->pluck('deals.id')->all()),
+            // the customer's support tickets at the branches the person works in (the ticket screens' own reach)
+            'tickets' => $can('ticket.view') ? Ticket::query()->where('customer_ledger_id', $id)->with('owner:id,name')->orderByDesc('created_at')->orderByDesc('id')->limit(self::LIST)->get() : null,
+            'open_tickets' => $can('ticket.view') ? Ticket::query()->where('customer_ledger_id', $id)->whereIn('state', Ticket::LIVE)->count() : null,
+            // the customer's people who may sign in to the customer portal (the portal accounts screen's own right)
+            'portal' => $can('portal_account.view') ? PortalUser::query()->forCompany((int) $ledger->company_id)->where('customer_ledger_id', $id)->orderBy('name')->get(['id', 'name', 'email', 'state', 'last_login_at']) : null,
             'later' => [
-                ['title' => 'WhatsApp, SMS and call history', 'phase' => 16, 'why' => 'Those channels need their providers, which are connected in Phase 16. E-mail from campaigns and workflows is listed above.'],
-                ['title' => 'Documents and e-signatures', 'phase' => 19, 'why' => 'Document management is an optional extension (Phase 19).'],
-                ['title' => 'Support tickets', 'phase' => 19, 'why' => 'The support module is an optional extension (Phase 19).'],
+                ['title' => 'Call history', 'phase' => 16, 'why' => 'Telephony needs a provider, which is not chosen yet. E-mail from campaigns and workflows is listed above.'],
+                ['title' => 'E-signatures', 'phase' => 19, 'why' => 'An e-signature needs a provider; documents themselves are kept below.'],
             ],
         ];
     }
@@ -139,7 +145,7 @@ final class Customer360
     }
 
     /**
-     * @return array{limit: string|null, days: int, exposure: string, available: string|null, status: string}
+     * @return array{limit: string|null, days: int, exposure: string, available: string|null, status: string, from_bills: bool}
      */
     private function creditStatus(Ledger $ledger): array
     {
@@ -147,7 +153,7 @@ final class Customer360
         $exposure = $this->credit->exposureOf($ledger);
 
         return [
-            'limit' => $limit, 'days' => (int) ($ledger->credit_days ?? 0), 'exposure' => $exposure,
+            'limit' => $limit, 'days' => (int) ($ledger->credit_days ?? 0), 'exposure' => $exposure, 'from_bills' => $this->credit->readsBills((int) $ledger->company_id),
             'available' => $limit === null ? null : bcsub($limit, $exposure, 2),
             'status' => match (true) {
                 $limit === null => 'no_limit',

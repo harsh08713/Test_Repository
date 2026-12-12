@@ -1,7 +1,7 @@
 # Profit Leakage Radar (R1, first slice)
 
 Code: `app/Modules/Loss/Radar`, screen `/losses/radar`, command `radar:sweep` (daily 02:30, only while the scheduler runs).
-Origin: the "Industrial ERP 2026" brief, module 1. This is the first slice of its Phase 2; the rest of that brief is planned below.
+Origin: the "ZenVanta 2026" brief, module 1. This is the first slice of its Phase 2; the rest of that brief is planned below.
 
 ## What it does
 

@@ -9,6 +9,8 @@ enum SlaKind: string
     case Task = 'task';
     case QuotationResponse = 'quotation_response';
     case Approval = 'approval';
+    case TicketResponse = 'ticket_response';
+    case TicketResolution = 'ticket_resolution';
 
     public function label(): string
     {
@@ -18,6 +20,8 @@ enum SlaKind: string
             self::Task => 'Task done by its deadline',
             self::QuotationResponse => 'A sent quotation answered by the customer',
             self::Approval => 'A document decided by its approver',
+            self::TicketResponse => 'First reply to a support ticket',
+            self::TicketResolution => 'A support ticket resolved',
         };
     }
 
@@ -29,6 +33,8 @@ enum SlaKind: string
             self::Task => 'Task',
             self::QuotationResponse => 'Quotation',
             self::Approval => 'Approval',
+            self::TicketResponse => 'Ticket reply',
+            self::TicketResolution => 'Ticket resolution',
         };
     }
 
@@ -36,6 +42,12 @@ enum SlaKind: string
     public function usesSource(): bool
     {
         return $this === self::FirstResponse || $this === self::Followup;
+    }
+
+    /** Does a priority narrow this kind (tasks and tickets have one)? */
+    public function usesPriority(): bool
+    {
+        return in_array($this, [self::Task, self::TicketResponse, self::TicketResolution], true);
     }
 
     /** What the minutes of the policy are counted from. */
@@ -47,6 +59,8 @@ enum SlaKind: string
             self::Task => 'after the task’s deadline',
             self::QuotationResponse => 'after the quotation was sent',
             self::Approval => 'after the document was sent for approval',
+            self::TicketResponse => 'after the ticket was raised',
+            self::TicketResolution => 'after the ticket was raised, or opened again',
         };
     }
 

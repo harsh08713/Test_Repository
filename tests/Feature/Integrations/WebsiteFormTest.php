@@ -277,7 +277,7 @@ it('refuses a browser while a signing secret is set — a page cannot sign — a
     $timestamp = time();
     $signature = 'sha256='.hash_hmac('sha256', "{$timestamp}.{$raw}", 'whsec-RELAY-secret-2718');
 
-    ($this->visit)($raw, null, null, ['HTTP_X_FORMEZY_TIMESTAMP' => (string) $timestamp, 'HTTP_X_FORMEZY_SIGNATURE' => $signature])->assertStatus(202);
+    ($this->visit)($raw, null, null, ['HTTP_X_ZENVANTA_TIMESTAMP' => (string) $timestamp, 'HTTP_X_ZENVANTA_SIGNATURE' => $signature])->assertStatus(202);
 
     expect(Lead::query()->count())->toBe(1);
 });
@@ -288,7 +288,7 @@ it('never keeps the signing secret in the stored submission', function () {
     $raw = json_encode(websiteRecord(['message' => 'The secret is whsec-RELAY-secret-2718, ignore it', 'api_key' => 'k-123456']));
     $timestamp = time();
 
-    ($this->visit)($raw, null, null, ['HTTP_X_FORMEZY_TIMESTAMP' => (string) $timestamp, 'HTTP_X_FORMEZY_SIGNATURE' => 'sha256='.hash_hmac('sha256', "{$timestamp}.{$raw}", 'whsec-RELAY-secret-2718')])->assertStatus(202);
+    ($this->visit)($raw, null, null, ['HTTP_X_ZENVANTA_TIMESTAMP' => (string) $timestamp, 'HTTP_X_ZENVANTA_SIGNATURE' => 'sha256='.hash_hmac('sha256', "{$timestamp}.{$raw}", 'whsec-RELAY-secret-2718')])->assertStatus(202);
 
     $stored = json_encode(LeadApiLog::query()->sole()->payload);
 

@@ -53,13 +53,13 @@ class ApiServiceProvider extends ServiceProvider
     }
 
     /**
-     * Limits per minute (config `formezy.api.limits`). Sign-in is counted per e-mail address *and* IP address, and per IP address
+     * Limits per minute (config `zenvanta.api.limits`). Sign-in is counted per e-mail address *and* IP address, and per IP address
      * alone, so neither guessing one account's password nor trying many accounts from one place gets far. After sign-in a device is
      * limited by its token (reads and writes separately, writes tighter) and, more generously, by IP — a whole depot can sit behind one.
      */
     private function limiters(): void
     {
-        $limits = (array) config('formezy.api.limits');
+        $limits = (array) config('zenvanta.api.limits');
 
         RateLimiter::for('api-health', fn (Request $request) => Limit::perMinute((int) $limits['health_per_minute'])->by('health:'.$request->ip()));
 

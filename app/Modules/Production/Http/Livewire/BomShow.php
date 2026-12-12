@@ -5,6 +5,7 @@ namespace App\Modules\Production\Http\Livewire;
 use App\Modules\CRM\Exceptions\FieldRuleException;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\ProductionOrder;
+use App\Modules\Production\Services\BomCosting;
 use App\Modules\Production\Services\BomService;
 use App\Modules\Shared\Models\ActivityLog;
 use Illuminate\Contracts\View\View;
@@ -62,12 +63,13 @@ class BomShow extends Component
         session()->flash('status', 'Saved.');
     }
 
-    public function render(BomService $service): View
+    public function render(BomService $service, BomCosting $costing): View
     {
         $bom = $this->bomModel();
+        $canCost = Auth::user()?->can('bom.view_cost') === true;   // the cost of every component is its own right
 
         return view('production.bom-show', [
-            'bom' => $bom, 'needs' => $service->explode($bom),
+            'bom' => $bom, 'needs' => $service->explode($bom), 'canCost' => $canCost, 'sheet' => $canCost ? $costing->sheet($bom) : null,
             'canEdit' => Gate::allows('update', $bom), 'canToggle' => Gate::allows('toggle', $bom) && $bom->isApproved(),
             'canOrder' => Gate::allows('create', ProductionOrder::class) && $bom->isUsable(),
             'history' => Gate::allows('viewAudit', $bom)

@@ -4,6 +4,10 @@
             <h1 class="text-2xl font-semibold text-slate-900">Ledgers</h1>
             <p class="mt-1 text-sm text-slate-500">Customers, suppliers, banks, cash, expense and general accounts. Only approved, active ledgers can be used in transactions.</p>
         </div>
+        <div class="flex flex-wrap items-center gap-2">
+        @can('ledger.import')
+            <a href="{{ route('masters.ledgers.import') }}" wire:navigate class="btn-secondary"><x-icon name="upload" class="size-4" /> Import from Excel</a>
+        @endcan
         @if ($creatable !== [])
             <div x-data="{ open: false }" class="relative">
                 <button type="button" x-on:click="open = ! open" x-on:keydown.escape.window="open = false" class="btn-primary" aria-haspopup="true" x-bind:aria-expanded="open">Add ledger</button>
@@ -14,6 +18,7 @@
                 </div>
             </div>
         @endif
+        </div>
     </div>
 
     @if (session('status'))
@@ -34,9 +39,11 @@
 
     <div class="card">
         <div class="card-header flex-wrap">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
-                <label for="l-search" class="sr-only">Search</label>
-                <input id="l-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Search code, name or GSTIN…" class="input max-w-xs">
+            <x-filters :values="[$approval, $status]" id="ledger-filters">
+                <x-slot:primary>
+                    <label for="l-search" class="sr-only">Search</label>
+                    <input id="l-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Search code, name or GSTIN…" class="input max-w-xs">
+                </x-slot:primary>
 
                 <label for="l-approval" class="sr-only">Approval</label>
                 <select id="l-approval" wire:model.live="approval" class="input w-48">
@@ -50,7 +57,7 @@
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                 </select>
-            </div>
+            </x-filters>
         </div>
 
         <div class="table-wrap">

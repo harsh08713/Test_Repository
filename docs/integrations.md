@@ -187,8 +187,8 @@ the last error and when it will try again).
 under Company settings, and have the relay send:
 
 ```
-X-FormEzy-Timestamp: <unix seconds>
-X-FormEzy-Signature: sha256=<hex HMAC-SHA256 of "<timestamp>.<raw body>", keyed with the secret>
+X-ZenVanta-Timestamp: <unix seconds>
+X-ZenVanta-Signature: sha256=<hex HMAC-SHA256 of "<timestamp>.<raw body>", keyed with the secret>
 ```
 ```php
 $timestamp = time();

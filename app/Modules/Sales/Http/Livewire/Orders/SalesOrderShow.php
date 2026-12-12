@@ -195,6 +195,7 @@ class SalesOrderShow extends Component
 
         return view('sales.orders.show', [
             'order' => $order,
+            'creditFromBills' => app(CreditCheck::class)->readsBills((int) $order->company_id),
             'quotation' => $order->quotation,
             'deal' => $order->deal,
             'lead' => $order->lead,

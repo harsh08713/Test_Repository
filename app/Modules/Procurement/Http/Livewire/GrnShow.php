@@ -4,6 +4,7 @@ namespace App\Modules\Procurement\Http\Livewire;
 
 use App\Modules\Loss\Models\LossIncident;
 use App\Modules\Procurement\Models\Grn;
+use App\Modules\Procurement\Models\PurchaseReturn;
 use App\Modules\Procurement\Services\GrnPoster;
 use App\Modules\Shared\Models\ActivityLog;
 use Illuminate\Contracts\View\View;
@@ -72,6 +73,10 @@ class GrnShow extends Component
             'canEdit' => Gate::allows('update', $grn),
             'canReportLoss' => Gate::allows('create', LossIncident::class),
             'canPost' => $grn->isApproved() && $grn->posted_at === null && Gate::allows('approve', $grn),
+            'canReturn' => Gate::allows('makeFor', [PurchaseReturn::class, $grn]),
+            'returns' => Gate::allows('viewAny', PurchaseReturn::class)
+                ? PurchaseReturn::query()->where('grn_id', $grn->id)->orderByDesc('id')->get(['id', 'return_number', 'return_date', 'total_value', 'approval_status', 'posted_at'])
+                : collect(),
             'history' => Gate::allows('viewAudit', $grn)
                 ? ActivityLog::query()->with('causer')->where('subject_type', $grn->getMorphClass())->where('subject_id', $grn->id)->latest('id')->limit(30)->get()
                 : collect(),

@@ -55,4 +55,6 @@
             </table>
         </div>
     </section>
+
+    <livewire:documents.panel type="asset" :id="$asset->id" :key="'docs-'.$asset->id" />
 </div>

@@ -4,6 +4,7 @@ namespace App\Modules\Analytics;
 
 use App\Modules\Analytics\Console\SnapshotCommand;
 use App\Modules\Analytics\Http\Livewire\SearchBox;
+use App\Modules\Analytics\Http\Livewire\TodayPanel;
 use App\Modules\Analytics\Models\KpiSnapshot;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -18,6 +19,7 @@ class AnalyticsServiceProvider extends ServiceProvider
     {
         Relation::enforceMorphMap(['kpi_snapshot' => KpiSnapshot::class]);
         Livewire::component('analytics.search-box', SearchBox::class);
+        Livewire::component('analytics.today-panel', TodayPanel::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([SnapshotCommand::class]);
